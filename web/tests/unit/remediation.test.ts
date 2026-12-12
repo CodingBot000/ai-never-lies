@@ -67,6 +67,25 @@ describe('근거별 피드백과 예상 결과', () => {
 })
 
 describe('저장 복귀', () => {
+  it('타이틀의 빈 상태가 직전 저장을 덮지 않는다', () => {
+    const active = create()
+    active.newGame()
+    expect(active.saveManual('slot_01')).toBe(true)
+    const before = localStorage.getItem(saveKeyFor('slot_01'))
+    const title = create()
+    expect(title.saveManual('slot_01')).toBe(false)
+    expect(localStorage.getItem(saveKeyFor('slot_01'))).toBe(before)
+  })
+
+  it('이미 찾은 제동 핀은 다시 찾으라고 안내하지 않는다', () => {
+    const session = start('p05')
+    session.execute('PlaceCard', {slot: 'offset', value: '0'})
+    session.execute('PlaceCard', {slot: 'pin_weak_apply', value: 'weak_apply'})
+    expect(session.hints.resolve(session.state).levels[2]?.text).toContain('가파른 구간')
+    expect(session.hints.resolve(session.state).levels[2]?.text).not.toContain('완만한 구간')
+    session.execute('PlaceCard', {slot: 'pin_strong_apply', value: 'strong_apply'})
+    expect(session.hints.resolve(session.state).levels[2]?.text).toContain('수첩에 붙이기')
+  })
   it('쓰기 실패 시 기존 자동 저장과 현재 편집을 보존하고 다시 시도한다', () => {
     const storage = new Map<string, string>()
     let full = false

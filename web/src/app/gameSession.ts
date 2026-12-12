@@ -171,7 +171,13 @@ export class GameSession {
       : '자동 저장에 실패했습니다. 현재 진행은 열려 있습니다. 저장 공간을 확인한 뒤 다시 저장하세요.'
   }
 
+  get canSaveProgress(): boolean {
+    return !!this.state.currentSceneId &&
+      !(this.state.currentSceneId === 's000' && this.state.phase === Phases.Completed)
+  }
+
   saveManual(slotId: string): boolean {
+    if (!this.canSaveProgress) return false
     const saved = this.saves.save(this.state, slotId)
     if (saved && slotId === 'autosave') {
       this.lastAutosave = this.saves.revision(slotId)

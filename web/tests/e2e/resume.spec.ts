@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test'
 
+test('타이틀에서 이어하기는 기록을 읽기만 하고 진행 중 수동 저장에는 장면이 표시된다', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /새 게임/ }).click()
+  await page.getByRole('button', { name: '메뉴', exact: true }).click()
+  await page.getByRole('button', { name: '저장 슬롯', exact: true }).click()
+  const dialog = page.getByRole('dialog', {name: '저장 슬롯'})
+  const second = dialog.locator('li').nth(1)
+  await second.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(second).toContainText('수동 저장 1')
+  await expect(second).toContainText('시작과 접근성 설정')
+  await expect(dialog.getByRole('status')).toContainText('수동 저장 1에 저장했습니다')
+  const before = await page.evaluate(() => localStorage.getItem('anl.ep01.save.slot_01'))
+  await page.reload()
+  await page.getByRole('button', { name: /이어하기/ }).click()
+  await expect(dialog.getByRole('button', { name: '저장', exact: true })).toHaveCount(0)
+  await expect(second).toContainText('시작과 접근성 설정')
+  await second.getByRole('button', {name:'불러오기'}).click()
+  await expect(page.locator('.anl-shell')).toHaveAttribute('data-current-scene','s000')
+  expect(await page.evaluate(() => localStorage.getItem('anl.ep01.save.slot_01'))).toEqual(before)
+})
+
 test('새로고침 후 자동 저장으로 복원한다', async ({ page }) => {
   test.setTimeout(120_000)
   page.on('dialog', (dialog) => dialog.accept())

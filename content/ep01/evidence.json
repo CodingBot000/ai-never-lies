@@ -22,7 +22,7 @@
       "id": "ev02",
       "title": "NEOVIA 발표용 분석표",
       "titleTextId": "ev02_title",
-      "source": "한서진 / 배포 PDF를 게임 내 문서로 재현",
+      "source": "한서진 / NEOVIA 배포 자료",
       "sourceTextId": "ev02_source",
       "body": "발표문: “폭우로 보행자 인식이 지연된 것으로 추정.”\n표시: UNKNOWN / 41%.\n표기된 자료 생성 시각 D+1 06:20.\n비교 대상과 생성 방식 설명은 공개본에서 빠져 있다.",
       "bodyTextId": "ev02_body",
@@ -33,7 +33,7 @@
       "imageAssetId": "",
       "kind": "document",
       "firstSceneId": "s020",
-      "sourceMetadata": "한서진 / 배포 PDF를 게임 내 문서로 재현 / s020"
+      "sourceMetadata": "한서진 / NEOVIA 배포 자료 / s020"
     },
     {
       "id": "ev03",
@@ -41,7 +41,7 @@
       "titleTextId": "ev03_title",
       "source": "현장 보존 복제본",
       "sourceTextId": "ev03_source",
-      "body": "기준 충돌 시각을 포함한 4초 구간. 횡단보도 접근, 검은 우산의 보행자. 판독 결과는 그림 위 코드 오버레이로 표시.",
+      "body": "충돌 시각을 포함한 4초 분량의 전방 영상. 차량이 횡단보도에 접근하는 동안 검은 우산을 쓴 보행자가 보인다.",
       "bodyTextId": "ev03_body",
       "proves": "보행자의 위치와 사고 장면의 기준",
       "provesTextId": "ev03_proves",
@@ -75,7 +75,7 @@
       "titleTextId": "ev05_title",
       "source": "강나리 / 동의받은 해당 8초만 복제",
       "sourceTextId": "ev05_source",
-      "body": "차내 안내 후 경고음. 동기화된 T-1.79에 전방 표시창에 EMERGENCY MANEUVER. 안내문은 코드로 표시한다.",
+      "body": "차내 안내가 끝나고 경고음이 들린다. 차량 기록과 시각을 맞추면 충돌 1.79초 전, 전방 표시창에 ‘EMERGENCY MANEUVER’가 뜬다.",
       "bodyTextId": "ev05_body",
       "proves": "강나리가 경고음을 들었고 차량이 충돌 전 반응했다.",
       "provesTextId": "ev05_proves",

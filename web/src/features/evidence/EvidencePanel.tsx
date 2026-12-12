@@ -6,6 +6,7 @@ import { EvidenceImage } from '../../shared/assets/EvidenceImage'
 import { assetRegions } from '../../shared/assets/assetCatalog'
 import { overlaysForEvidence } from '../../shared/assets/evidenceOverlays'
 import { Pin, ZoomFrame } from '../investigation/EvidenceTrail'
+import { question } from '../investigation/questions'
 import { Modal } from '../../shared/components/Modal'
 import './evidence.css'
 
@@ -106,7 +107,7 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
                 <div className="rear-camera__finding">
                   <strong>복원한 {attachment.title}</strong>
                   <p>{attachment.summary}</p>
-                  {selected.id === 'ev03' && <ZoomFrame image={attachment.image} label={attachment.title} focus="60% 46%" />}
+                  {selected.id === 'ev03' && <ZoomFrame image={attachment.image} label={attachment.title} marked />}
                 </div>
               ) : null}
               <div className="anl-evidence__tabs" role="group" aria-label="보기 전환">
@@ -131,6 +132,7 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
                     assetId={selected.imageAssetId}
                     alt={selected.title}
                     regions={assetRegions(selected.imageAssetId)}
+                    showRegions={false}
                     overlays={overlaysForEvidence(selected.id)}
                   />
                   {assetRegions(selected.imageAssetId).length > 0 ? (
@@ -168,8 +170,8 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
                 <dd>{selected.limits}</dd>
               </dl>
               <p className="anl-evidence__meta">
-                {state.hasRead(selected.id) ? index.ui('ui.evidence_read') : index.ui('ui.evidence_unread')} ·{' '}
-                {selected.sourceMetadata}
+                {state.hasRead(selected.id) ? index.ui('ui.evidence_read') : index.ui('ui.evidence_unread')}
+                {index.hasScene(selected.firstSceneId) && <> · 관련 조사　{question(selected.firstSceneId, state)}</>}
               </p>
             </>
           ) : (
