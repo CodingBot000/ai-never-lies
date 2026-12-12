@@ -42,7 +42,9 @@ async function play(page: Page, route: typeof routes[number]) {
     await expect(advance).toHaveCount(0)
   }
   const enter = async (id: number) => {
-    await card(id).click()
+    if (route.restore === 'ABC' && [210,220,230].includes(id)) {
+      await page.locator('[data-vehicle-target="s' + id + '"]').click()
+    } else await card(id).click()
     await expect(page.locator('.anl-shell')).toHaveAttribute('data-current-scene', 's' + id)
     await drain()
   }
@@ -63,6 +65,7 @@ async function play(page: Page, route: typeof routes[number]) {
     if (!route.restore.includes(key)) return
     await button(/블록 맞춰/).click()
     const grid = page.locator('.radar-grid')
+    if (key === 'C') await expect(page.locator('.recovery-index [data-match="true"]')).toHaveCount(8)
     for (let i = 0; i < 3 && await grid.isVisible(); i++) {
       await button('힌트').click()
       const pair = grid.locator('[data-hint="true"]')
@@ -76,6 +79,10 @@ async function play(page: Page, route: typeof routes[number]) {
         await button(/복원 이어하기/).click()
         await expect(fields).toHaveAttribute('data-progress', progress!)
       }
+    }
+    if (key === 'C') {
+      await expect(page.locator('.recovery-index [data-match="true"]')).toHaveText('7')
+      await expect(page.locator('.recovery-index')).toContainText('시험 결과는 없습니다')
     }
     await button('면담 선택하기').click()
   }
@@ -92,6 +99,11 @@ async function play(page: Page, route: typeof routes[number]) {
     } else if (id === 'p02') {
       await button('경고음').click()
       await button('경고 화면을 진술에 붙이기').click()
+    } else if (id === 'p04' && route.restore === 'A') {
+      await pick('source','ev02')
+      await button(/수첩의 출처 대조 붙이기/).click()
+      const draft = (await snapshot(page)).puzzleDrafts.find(d => d.puzzleId === id)
+      expect(draft?.selectedEvidenceIds).toEqual(['ev02','ev06','ev07'])
     } else if (id === 'p05') {
       await button('두 충돌 지점 맞추기').click()
       await pick('pin', 'strong_apply')
@@ -101,6 +113,15 @@ async function play(page: Page, route: typeof routes[number]) {
       for (const spot of await root.locator('.anl-region').all()) await spot.click()
     } else if (id === 'p17') {
       for (const edge of ['n_false_rear','n_gate_removed','n_trusted_rear','n_onroad','n_brake_limit']) await pick('join', edge)
+      if (route.restore === 'ABC') {
+        const before = await snapshot(page)
+        await button('인과 경로 재생').click()
+        await button('경로 멈춤').click()
+        await pick('path-step','3')
+        await expect(root.locator('.hearing-path')).toContainText('대조시험')
+        await expect(root.locator('.hearing-path summary').first()).toBeVisible()
+        expect(await snapshot(page)).toEqual(before)
+      }
     } else if (id === 'p20') {
       await pick('review', 'postIncident')
       await pick('review', 'limit')
@@ -113,6 +134,16 @@ async function play(page: Page, route: typeof routes[number]) {
         }
       }
       for (const value of puzzle.orderedIds) await pick('value', value)
+      if (id === 'p14' && route.restore === '없음') {
+        await expect(root.getByRole('status')).toContainText('조건 4 / 4')
+        await pick('value','rain_night')
+        await expect(root.getByRole('status')).toContainText('조건 3 / 4')
+        await pick('value','rain_night')
+      }
+      if (id === 'p15' && route.restore === '없음') {
+        await root.getByText(/조합 시험 보류 · 승인 조건과 시험표 대조/).click()
+        await expect(root.getByText(index.evidenceDef('ev26')!.title, { exact:true })).toBeVisible()
+      }
       if (id === 'p08' || id === 'p10' || id === 'p11') {
         const compare = {
           p08: ['사고 당일로 넘기기', 'conditional_active', '3'],
@@ -134,7 +165,17 @@ async function play(page: Page, route: typeof routes[number]) {
       }
       for (const answer of puzzle.correctChoiceIds) await pick('choice-id', answer)
       for (const source of puzzle.sufficientEvidenceSets[0]?.requiredIds ?? []) await pick('source', source)
+      if (id === 'p16' && route.restore === 'ABC') {
+        await root.locator('select').first().selectOption('no_trip')
+        await resume()
+        await expect(root.locator('select').first()).toHaveValue('no_trip')
+      }
       for (const trial of puzzle.requiredCaseIds) await pick('case-id', trial)
+      if (id === 'p16' && route.restore === 'ABC') {
+        await resume()
+        await expect(root.locator('tr').first()).toContainText('내 예상 · 운행 없음')
+        await expect(root.locator('tr').first()).toContainText('27.5km/h')
+      }
     }
     if (id !== 'p01') await action('submit-puzzle').click()
     await expect(root).toHaveCount(0)
@@ -154,6 +195,7 @@ async function play(page: Page, route: typeof routes[number]) {
     await drain()
   }
   await readPair()
+  await expect(card(110)).toContainText('첫 조사 추천')
   const passengerFirst = route.first.indexOf(120) < route.first.indexOf(130)
   const presentEarly = passengerFirst && route.restore !== 'AB' && route.restore !== 'B'
   for (const id of route.first) {
@@ -164,6 +206,15 @@ async function play(page: Page, route: typeof routes[number]) {
     } else if (id === 120) {
       await finishQuestions()
       await solve('p02')
+      if (route.restore === 'A') {
+        await button('수첩').click()
+        const entry = page.locator('.notebook-question')
+        await entry.locator('summary').click()
+        await expect(entry.locator('[data-record-source="ev05"]')).toBeVisible()
+        await expect(entry.locator('[data-region="warning_display"]')).toBeVisible()
+        await expect(entry).toContainText('1.79초')
+        await button('닫기').click()
+      }
     } else {
       await expect(choice('130_warning')).toHaveCount(passengerFirst ? 1 : 0)
       if (presentEarly) await ask('130_warning')
@@ -279,6 +330,7 @@ async function play(page: Page, route: typeof routes[number]) {
   await expect(card(411)).toBeDisabled()
   if (!lateIndex) await inspectTests()
   await expect(card(411)).toBeDisabled()
+  if (route.restore === 'C') await expect(card(411)).toContainText('질문 보관')
   await enter(410)
   await solve('p11')
   await next()
@@ -338,6 +390,22 @@ async function play(page: Page, route: typeof routes[number]) {
     await next()
   }
   await drain()
+  if (route.restore === 'ABC') {
+    const replay = page.locator('.case-replay')
+    const before = await snapshot(page)
+    await expect(replay).toContainText('47.0 km/h')
+    await replay.getByRole('button',{ name: /1.80초/ }).click()
+    await expect(replay).toContainText('복원한 전송 기록')
+    await replay.getByRole('button',{ name: /0.46초/ }).click()
+    await expect(replay).toContainText('37.8 km/h')
+    await button('기록 순서대로 재생').click()
+    await replay.locator('summary').first().click()
+    await expect(button('멈춤')).toHaveCount(0)
+    await replay.getByRole('slider').press('End')
+    await expect(replay).toContainText('27.5 km/h')
+    await expect(replay.locator('.case-frame img')).toHaveCount(0)
+    expect(await snapshot(page)).toEqual(before)
+  }
   await next()
   await drain()
   await ask(route.family === 'accept' ? '700_prevention' : '700_facts')
@@ -363,6 +431,10 @@ async function play(page: Page, route: typeof routes[number]) {
   await button(/사건 기록/).click()
   const archive = page.getByRole('dialog', { name: '사건 기록' })
   await archive.getByText('내 조사 순서와 복원 기록').click()
+  const pinned = archive.locator('.case-log > details').filter({ hasText: '현장 · 신호 대조' })
+  await pinned.locator('summary').first().click()
+  await expect(pinned.locator('[data-record-source="ev04"]')).toBeVisible()
+  expect(await snapshot(page)).toEqual(save)
   await expect(archive.locator('strong').filter({ hasText: '복원 기록 제시' })).toHaveCount(topics.filter(t => t.startsWith('b_')).length)
   if (presentEarly) await expect(archive).toContainText('차내 경고를 먼저 제시함')
   if (revisitA || route.restore === 'AB') await expect(archive).toContainText('원본을 요청한 뒤 차내 경고를 제시함')

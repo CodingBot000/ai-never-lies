@@ -595,10 +595,16 @@
 
 .hearing-route {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   text-align: center;
 }
-.hearing-route strong, .hearing-route b { background: #163438; border-radius: 6px; padding: 9px; }
-.hearing-route strong::before { display: block; content: "↓"; }
-.hearing-route b { grid-column: 1 / -1; color: #ffd098; background: #483520; }
+.hearing-path { display: grid; gap: 10px; }
+.hearing-route .anl-button { font-size: var(--anl-text-sm); padding: 8px; }
+.hearing-route .anl-button:has(span) { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.hearing-route span + span { border-left: 1px solid var(--anl-border-strong); }
+.hearing-route .anl-button[aria-pressed="true"] {
+  color: var(--anl-accent-strong);
+  background: var(--anl-accent-soft);
+  border-color: var(--anl-accent);
+}

@@ -142,6 +142,11 @@ class GameAudio {
     this.tone(backward ? 350 : 525, 0, 0.085, 0.14)
   }
 
+  cabinAlert() {
+    this.tone(660, 0, 0.19, 0.15)
+    this.tone(880, 0.17, 0.21, 0.12)
+  }
+
   cue(result: CommandResult) {
     if (!result.changed || result.status === 'Rejected') return
     if (result.reasonCode === 'radar_match' || result.reasonCode === 'radar_restored') {
@@ -169,7 +174,8 @@ export function useGameAudio(api: GameSessionApi, settings: AppSettings) {
   const audio = useRef<GameAudio | null>(null)
   const scene = api.session?.state.currentSceneId ?? ''
   const result = api.lastResult
-  const quiet = scene === 's650' && (api.session?.state.dialogueCursor ?? 0) >= 6
+  const cursor = api.session?.state.dialogueCursor ?? 0
+  const quiet = scene === 's650' && cursor >= 5 || scene === 's010' && cursor === 5
 
   useEffect(() => () => { audio.current?.close(); audio.current = null }, [])
   useEffect(() => {
@@ -203,6 +209,11 @@ export function useGameAudio(api: GameSessionApi, settings: AppSettings) {
   useEffect(() => {
     if (result) audio.current?.cue(result)
   }, [result])
+  useEffect(() => {
+    if (scene === 's010' && cursor === 3 && result?.reasonCode === 'dialogue_advanced') {
+      audio.current?.cabinAlert()
+    }
+  }, [scene, cursor, result])
   useEffect(() => {
     const last = new WeakMap<HTMLInputElement, number>()
     function seek(event: Event) {

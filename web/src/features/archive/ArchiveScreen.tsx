@@ -2,8 +2,8 @@ import type { ScreenProps } from '../types'
 import type { ProgressSnapshot } from '../../core/content/dto'
 import { GameState } from '../../core/state/gameState'
 import { destinations } from '../investigation/questions'
-import { IncidentReplay, Sources } from '../investigation/SceneInvestigation'
-import { investigationNotes } from '../../core/state/investigationNotes'
+import { IncidentReplay } from '../investigation/IncidentReplay'
+import { InvestigationLog, Sources } from '../investigation/EvidenceTrail'
 import { itemLabel } from '../../shared/i18n/reportLabels'
 
 export function ArchiveScreen({ api, snapshot, onReturn }: ScreenProps & { snapshot?: ProgressSnapshot; onReturn?: () => void }) {
@@ -33,8 +33,7 @@ export function ArchiveScreen({ api, snapshot, onReturn }: ScreenProps & { snaps
       <details>
         <summary>내 조사 순서와 복원 기록</summary>
         <p>{state.visitedScenes.map((id) => destinations[id]).filter(Boolean).join(' → ')}</p>
-        {investigationNotes(state, index).map((note) =>
-          <p key={note.detail}><strong>{note.title}</strong> · {note.detail}</p>)}
+        <InvestigationLog state={state} index={index} />
       </details>
       <details><summary>내 시간표 다시 보기</summary><IncidentReplay state={state} index={index} /></details>
       <section>

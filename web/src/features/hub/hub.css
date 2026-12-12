@@ -122,7 +122,75 @@
 .anl-hub__card-body {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--anl-space-2);
+}
+
+.hub-clue {
+  color: #9fdace;
+  font-size: var(--anl-text-xs);
+  letter-spacing: .035em;
+  font-variant-numeric: tabular-nums;
+}
+.vehicle-map {
+  flex: none;
+  position: relative;
+  aspect-ratio: 1000/278;
+  min-height: 216px;
+  border: 1px solid var(--anl-border-strong);
+  border-radius: 10px;
+  background:
+    linear-gradient(#91deea09 1px, transparent 1px) 50% 50% / 24px 24px,
+    linear-gradient(90deg,#91deea09 1px, transparent 1px) 50% 50% / 24px 24px,
+    radial-gradient(ellipse at center, #193449 0%, #0a1522 73%);
+}
+.vehicle-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vehicle-map__plate {
+  position: absolute;
+  left: 52.4%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  color: #c8e2ed;
+  font: bold clamp(12px, 1.5vw, 20px) var(--anl-font-mono);
+  letter-spacing: .07em;
+}
+.vehicle-target {
+  position: absolute;
+  width: 18%;
+  min-height: var(--anl-hit);
+  transform: translateY(-50%);
+  padding: 6px;
+  background: #122f38;
+  border: 1px solid #60cbb9;
+  border-radius: 6px;
+  font-size: var(--anl-text-sm);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.vehicle-target span { display: block; color: #8fe7d2; font-size: var(--anl-text-xs); font-weight: 400; }
+.vehicle-target[data-complete="true"] { border-color: #476270; background: #0b1c27; }
+.vehicle-target:hover, .vehicle-target:focus-visible { background: #235055; border-color: #b2fff6; }
+.vehicle-target--front { left: 2%; top: 24%; }
+.vehicle-target--rear { right: 2%; top: 46%; }
+.vehicle-target--service { right: 2%; top: 80%; }
+.anl-hub[data-hub="s200"] .anl-hub__cards { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.anl-hub[data-hub="s200"] .anl-hub__card { height: 100%; min-height: 0; }
+@media (max-width: 960px) {
+  .anl-hub__thumb { flex-basis: min(24%, 96px); height: 84px; }
+  .vehicle-map { min-height: 170px; }
+  .vehicle-target { width: 21%; padding: 3px; line-height: 1.2; }
+  .vehicle-target--front { left: 1%; }
+  .vehicle-target--rear { top: 39%; }
+  .vehicle-target--service { top: 79%; }
+  .vehicle-map__plate { font-size: 11px; }
+}
+@media (max-width: 625px), (max-width: 960px) and (orientation: landscape) {
+  .vehicle-target span { display: none; }
+  .vehicle-target { font-size: var(--anl-text-xs); }
+}
+@media (max-width: 625px) {
+  .vehicle-map { display: none; }
+  .anl-hub[data-hub="s200"] .anl-hub__cards { grid-template-columns: 1fr; }
 }
 
 .anl-hub__card-body strong {

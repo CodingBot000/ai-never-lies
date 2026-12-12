@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { GameSessionApi } from '../../app/useGameSession'
 import type { GameState } from '../../core/state/gameState'
 import type { ContentIndex } from '../../core/content/contentIndex'
-import { allConditionsMet } from '../../core/conditions/conditionEvaluator'
-import { canPresentRecord } from '../../core/conditions/branchProgress'
+import { investigationLead, notebookQuestion } from './leads'
 import { RECORDS } from '../../core/puzzles/radarRecovery'
 import { RecordRecovery } from '../rearCamera/RecordRecovery'
-import { destinations, findings, question } from './questions'
-import { Sources, ZoomFrame, hasPin } from './EvidenceTrail'
+import { destinations, findings } from './questions'
+import { EvidenceDetail, Sources, hasPin } from './EvidenceTrail'
 import { Phases } from '../../core/state/gameState'
 import './investigation.css'
 
@@ -27,45 +26,51 @@ export function FollowLeads({ api, state, index, close }: Props & { close?: () =
   if (!hub || ![Phases.ReadyToExit, Phases.Completed, Phases.HubActive].some((phase) => phase === state.phase)) return null
   if (!atHub && (![...hub.childSceneIds, ...hub.optionalChildSceneIds].includes(sceneId) ||
       !state.isSceneCompleted(sceneId))) return null
-  const leads = [...hub.childSceneIds, ...hub.optionalChildSceneIds].filter((id) =>
-    id !== sceneId && (!state.isSceneCompleted(id) || canPresentRecord(id, state, index)) &&
-    allConditionsMet(index.scene(id)?.entryConditions, state, index))
+  const leads = [...hub.childSceneIds, ...hub.optionalChildSceneIds]
+    .filter(id => id !== sceneId).map(id => ({ id, ...investigationLead(id, state, index) }))
+    .filter(lead => !lead.locked && (!lead.completed || lead.followUp))
   return <>
     {hub.id === 's400' && !state.isSceneCompleted('s410') && state.isTopicVisited('s430_index_restored') &&
       <p className="anl-muted">승인자에게 물을 내용을 보관했습니다. 버전을 비교하면 박도윤과 면담할 수 있어요.</p>}
     <div className="case-leads">
-      {leads.map((id) => <button key={id} className="anl-candidate" data-follow={id} type="button"
+      {leads.map(({ id, text, followUp, clue }) => <button key={id} className="anl-candidate" data-follow={id} type="button"
         onClick={() => {
           const result = api.run(atHub ? 'EnterScene' : 'FollowLead', { targetId: id })
           if (result?.status === 'Accepted') close?.()
         }}>
-        <strong>{destinations[id]}{state.isSceneCompleted(id) ? ' · 추가 질문' : ''} →</strong>
-        <span>{question(id, state)}</span>
+        <small>{clue}</small>
+        <strong>{destinations[id]}{followUp ? ' · 추가 질문' : ''} →</strong>
+        <span>{text}</span>
       </button>)}
     </div>
   </>
 }
 
 export function Notebook({ api, state, index, close }: Props & { close: () => void }) {
-  const pending = state.isPuzzleSolved('p02') && !state.isPuzzleSolved('p05')
+  const current = notebookQuestion(state, index)
+  const [first, ...related] = current.ids.filter(id => state.owns(id))
   const timeline = state.isPuzzleSolved('p05')
   const pins = state.ownedEvidence.filter((id) => hasPin(state, id))
-  const current = index.scene(state.currentSceneId)
-  const sources = index.puzzle(state.activePuzzleId)?.requiredEvidenceIds ?? current?.requiredReadEvidenceIds ?? []
+  const sources = index.puzzle(state.activePuzzleId)?.requiredEvidenceIds ?? []
   return <div className="case-paper">
-    <strong>{pending ? '경고가 있었는데 왜 마지막에야 감속을 느꼈을까?' : question(state.currentSceneId, state)}</strong>
-    {pending && <Sources state={state} index={index} ids={['ev05']} />}
+    {first ? <details className="notebook-question" key={first}>
+      <summary><strong>{current.label}</strong><small>근거 열기 · {index.evidenceDef(first)?.title}</small></summary>
+      <div className="case-sources">
+        <EvidenceDetail state={state} index={index} id={first} />
+        <Sources state={state} index={index} ids={related} />
+      </div>
+    </details> : <strong>{current.label}</strong>}
+    <FollowLeads api={api} state={state} index={index} close={close} />
     {timeline && <details>
       <summary>확인한 질문 · 경고와 멈추는 느낌이 달랐던 이유</summary>
       <p>경고 1.79초 전 → 약한 감속 1.74초 전 → 강한 감속 0.46초 전</p>
       <Sources state={state} index={index} ids={['ev05','ev08','ev34']} />
     </details>}
-    <Sources state={state} index={index} ids={sources.filter((id) => !pending || id !== 'ev05')} />
+    <Sources state={state} index={index} ids={sources.filter(id => !current.ids.includes(id))} />
     {pins.length > 0 && <details>
       <summary>내가 표시한 근거 · {pins.length}개</summary>
       <Sources state={state} index={index} ids={pins} />
     </details>}
-    <FollowLeads api={api} state={state} index={index} close={close} />
   </div>
 }
 
@@ -190,7 +195,7 @@ export function BranchInvestigation({ state, api, index }: Props) {
     s340: [['road','도로에 나온 이유','재발 경고 뒤 운영팀장이 운행중지를 해제했다.'],['controller','남은 질문','유효하지 않은 신호를 왜 제동에 사용했을까?']],
   }
   if (scene === 's550') return <ReviewBundles state={state} index={index} />
-  if (scene === 's440') return <Sources state={state} index={index} ids={['ev28']} />
+  if (scene === 's440') return <Sources state={state} index={index} ids={['ev28','ev23','ev26']} />
   if (scene === 's130') return <Sources state={state} index={index}
     ids={state.isTopicVisited('s110_frames_restored') ? ['ev02','ev03','ev05'] : ['ev02','ev05']} />
   if (scene === 's210' || scene === 's230' || scene === 's411' || scene === 's420') {
@@ -198,67 +203,18 @@ export function BranchInvestigation({ state, api, index }: Props) {
     return record && state.isTopicVisited(record.topic) ? <p className="case-observation">{record.summary}</p> : null
   }
   if (!observations[scene]) return null
-  return <div className="case-controls">
-    {observations[scene].map(([key, label, note]) => {
-      const marked = !!state.getBranchValue(scene + '_' + key)
-      return <button type="button" key={key} className="anl-candidate" aria-pressed={marked}
-        onClick={() => api.run('MarkObservation', { targetId: key })}>{label}{marked && <small>{note}</small>}</button>
-    })}
-  </div>
-}
-
-const replay = [
-  ['보행자 판정', '1.84', 'ev06', 'ev_front_base'],
-  ['긴급제동 요청', '1.82', 'ev06', 'ev_front_base'],
-  ['후방 입력과 강도 제한', '1.80', 'ev10', 'ev_rear_empty'],
-  ['약한 감속', '1.74', 'ev08', 'ev_cabin_base'],
-  ['강한 감속', '0.46', 'ev08', 'cg_emergency_before'],
-  ['충돌', '0.00', 'ev01', ''],
-] as const
-
-export function IncidentReplay({ state, index, initial = 0 }: Omit<Props, 'api'> & { initial?: number }) {
-  const [pin, setPin] = useState(initial)
-  const [playing, setPlaying] = useState(false)
-  useEffect(() => {
-    if (!playing) return
-    const timer = window.setTimeout(() => {
-      if (document.hidden || pin >= replay.length - 1) setPlaying(false)
-      else setPin(pin + 1)
-    }, 1700)
-    return () => window.clearTimeout(timer)
-  }, [playing, pin])
-  const select = (position: number) => {
-    setPlaying(false)
-    setPin(position)
+  const citations: Record<string, string[]> = {
+    vehicle: ['ev17','ev01'], read: ['ev31','ev19'], released: ['ev31','ev18'],
+    road: ['ev17','ev19','ev18'], controller: ['ev10','ev11'],
   }
-  const [label, time, evidence, image] = replay[pin] ?? replay[0]
-  return <section className="case-replay">
-    <div>
-      <div className="case-frame">
-      {image && <ZoomFrame key={image} image={image} label={label} focus="58% 46%" />}
-      <strong aria-live="polite">충돌 {time === '0.00' ? '시점' : time + '초 전'} · {label}</strong>
-      </div>
-      <div className="case-controls trial-controls">
-        <button type="button" className="anl-button" onClick={() => {
-          if (pin === replay.length - 1) setPin(0)
-          setPlaying(!playing)
-        }}>{playing ? '멈춤' : '기록 순서대로 재생'}</button>
-        <button type="button" className="anl-button" onClick={() => select(0)}>처음으로</button>
-      </div>
-      {pin === 0 && state.getBranchValue('s110_signal') && <p className="pin-text">현장에서 맞춘 보행 신호 · 충돌 당시 통행 허용</p>}
-      {pin === 2 && state.isTopicVisited('s220_radar_restored') && <p className="pin-text">복원한 전송 기록 · 같은 순간에 센서 경고도 전달됨</p>}
-      {pin === 3 && state.getBranchValue('s120_warning') && <p className="pin-text">승객이 찍은 경고 · 약한 감속보다 0.05초 앞섰다.</p>}
-      {pin === 4 && state.isPuzzleSolved('p05') && <p className="pin-text">수첩의 두 구간 · 제동 요청에서 강한 감속까지 1.36초</p>}
+  const marked = (key: string) => !!state.getBranchValue(scene + '_' + key)
+  const linked = observations[scene].flatMap(([key]) => marked(key) ? citations[key] ?? [] : [])
+  return <>
+    <div className="case-controls">
+      {observations[scene].map(([key, label, note]) =>
+        <button type="button" key={key} className="anl-candidate" aria-pressed={marked(key)}
+          onClick={() => api.run('MarkObservation', { targetId: key })}>{label}{marked(key) && <small>{note}</small>}</button>)}
     </div>
-    <div>
-      <input type="range" min={0} max={5} value={pin} aria-label="사고 재구성 시각"
-        onChange={(event) => select(event.currentTarget.valueAsNumber)} />
-      <div className="case-controls">
-        {replay.map(([name, seconds], i) => <button key={name} className="anl-candidate" type="button"
-          aria-pressed={pin === i} onClick={() => select(i)}>{seconds}초 · {name}</button>)}
-      </div>
-      <Sources state={state} index={index} ids={pin === 2 ? [evidence, 'ev12', 'ev13','ev14'] :
-        pin === 0 ? [evidence, 'ev03'] : pin === 3 ? [evidence, 'ev05'] : [evidence]} />
-    </div>
-  </section>
+    <Sources state={state} index={index} ids={[...new Set(linked)]} />
+  </>
 }

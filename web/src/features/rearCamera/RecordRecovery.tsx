@@ -4,6 +4,7 @@ import {
   adjacent, GRID_SIZE, type RecoveryRecord, recoveryHint, swapBlocks,
 } from '../../core/puzzles/radarRecovery'
 import { assetUrl } from '../../shared/assets/assetCatalog'
+import type { MatrixRowDto } from '../../core/content/dto'
 import { Modal } from '../../shared/components/Modal'
 import './radar-recovery.css'
 
@@ -13,6 +14,20 @@ function SymbolIcon({ code }: { code: string }) {
 
 function location(i: number) {
   return `${Math.floor(i / GRID_SIZE) + 1}행 ${i % GRID_SIZE + 1}열`
+}
+
+function TrialIndex({ rows, restored }: { rows: MatrixRowDto[]; restored: string }) {
+  const matches = rows.filter(row =>
+    (!restored.includes('r') || (row.sensor === 'faulty_sensor' && row.overrideState === 'manual_override')) &&
+    (!restored.includes('t') || (row.version === 'supervisor_3_5' && row.condition === 'rain_night')) &&
+    (!restored.includes('s') || row.verification === 'excluded'))
+  return <div className="recovery-index">
+    <span>색인에서 찾은 행 · {matches.length} / {rows.length}</span>
+    <div aria-label="일치하는 시험표 행">
+      {rows.map((row, i) => <span key={row.index} data-match={matches.includes(row)}>{i + 1}</span>)}
+    </div>
+    {restored.length === 3 && <p>시험 대상에서 제외된 행입니다. 시험 결과는 없습니다.</p>}
+  </div>
 }
 
 export function RecordRecovery({ api, record }: { api: GameSessionApi; record: RecoveryRecord }) {
@@ -145,16 +160,14 @@ export function RecordRecovery({ api, record }: { api: GameSessionApi; record: R
               {!finished && <p>이웃한 두 블록을 눌러 자리를 바꾸세요. 같은 모양을 가로나 세로로 3개 맞추면 해당 항목이 복원돼요.</p>}
               {record.scene === 's110' && !finished && (
                 <div className="recovery-film" aria-label="전방 영상 장면 목록">
-                  {record.fields.map(({ key }) => <img key={key} data-ready={restored.includes(key)}
-                    src={assetUrl(record.image) ?? undefined} alt="" />)}
+                  {record.fields.map(({ key, label }) =>
+                    <div key={key} data-ready={restored.includes(key)} data-field={key}>
+                      <img src={assetUrl(key === 'r' ? 'ev_vehicle_side' : record.image) ?? undefined} alt="" />
+                      <span>{label} · {restored.includes(key) ? '확인' : '손상'}</span>
+                    </div>)}
                 </div>
               )}
-              {record.scene === 's430' && !finished && (
-                <p className="anl-muted">색인에서 찾은 행 · {api.index?.matrix.rows.filter((row) =>
-                  (!restored.includes('r') || (row.sensor === 'faulty_sensor' && row.overrideState === 'manual_override')) &&
-                  (!restored.includes('t') || (row.version === 'supervisor_3_5' && row.condition === 'rain_night')) &&
-                  (!restored.includes('s') || row.verification === 'excluded')).length}개</p>
-              )}
+              {record.scene === 's430' && api.index && <TrialIndex rows={api.index.matrix.rows} restored={restored} />}
               <dl>
                 {record.fields.map(({ key, label, value }) => (
                   <div key={key} data-symbol={key} data-recovered={restored.includes(key)}>

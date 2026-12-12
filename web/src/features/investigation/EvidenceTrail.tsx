@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { ContentIndex } from '../../core/content/contentIndex'
 import type { GameState } from '../../core/state/gameState'
-import { assetUrl } from '../../shared/assets/assetCatalog'
+import { assetRegions, assetUrl } from '../../shared/assets/assetCatalog'
 import { RECORDS } from '../../core/puzzles/radarRecovery'
+import { investigationNotes } from '../../core/state/investigationNotes'
 
 const details: Record<string, { text: string; image?: string; focus?: string }> = {
   ev03: { text: '검은 우산 · 횡단보도 앞', image: 'ev_front_base', focus: '60% 48%' },
@@ -58,31 +59,78 @@ export function Pin({ state, id }: { state: GameState; id: string }) {
   return <span className="pin-text">표시한 근거 · {detail.text}</span>
 }
 
-export function ZoomFrame({ image, focus, label }: { image: string; focus?: string; label: string }) {
+const annotatedRegion: Record<string, string> = {
+  ev_cabin_base: 'warning_display',
+  ev_rear_empty: 'rear_lane',
+  ev_junction_wide: 'rear_lane',
+  ev_front_base: 'pedestrian',
+}
+
+export function ZoomFrame({ image, focus, label, marked = false }: { image: string; focus?: string; label: string; marked?: boolean }) {
   const [zoom, setZoom] = useState(false)
+  const rect = marked && assetRegions(image).find(item => item.regionId === annotatedRegion[image])
+  const origin = rect ? (rect.x + rect.width / 2) * 100 + '% ' + (rect.y + rect.height / 2) * 100 + '%' : focus
   return <button type="button" className="zoom-frame" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
-    <img src={assetUrl(image) ?? undefined} alt={label} style={{transformOrigin: focus}} />
+    <span className="zoom-frame__picture" style={{ transformOrigin: origin }}>
+      <img src={assetUrl(image) ?? undefined} alt={label} />
+      {rect && <span className="zoom-frame__mark" aria-hidden="true" data-region={rect.regionId}
+        style={{left: rect.x * 100 + '%', top: rect.y * 100 + '%', width: rect.width * 100 + '%', height: rect.height * 100 + '%'}}>
+        {rect.regionId === 'warning_display' && '긴급 대응'}
+      </span>}
+    </span>
     <span>{zoom ? '전체 보기' : '해당 부분 확대'}</span>
   </button>
 }
 
-export function Sources({ state, index, ids }: { state: GameState; index: ContentIndex; ids: string[] }) {
+type EvidenceProps = { state: GameState; index: ContentIndex }
+
+export function EvidenceDetail({ state, index, id }: EvidenceProps & { id: string }) {
+  const source = index.evidenceDef(id)
+  if (!source || !state.owns(id)) return null
+  const detail = details[id]
+  return <div className="case-record" data-record-source={id}>
+    <Pin state={state} id={id} />
+    {detail?.image && <ZoomFrame image={detail.image} focus={detail.focus} label={source.title}
+      marked={hasPin(state, id) || (state.isPuzzleSolved('p07') && (id === 'ev12' || id === 'ev13'))} />}
+    <p>{source.body}</p>
+    {Object.values(RECORDS).filter(record => record.evidence === id && state.isTopicVisited(record.topic)).map(record =>
+      <p key={record.topic} className="case-observation">복원한 {record.title} · {record.summary}</p>)}
+    <small>{source.limits}</small>
+  </div>
+}
+
+export function Sources({ state, index, ids }: EvidenceProps & { ids: readonly string[] }) {
   return <div className="case-sources">
     {ids.filter((id) => state.owns(id)).map((id) => {
       const source = index.evidenceDef(id)
       if (!source) return null
-      const detail = details[id]
       return <details key={id}>
         <summary>{source.title}</summary>
-        <Pin state={state} id={id} />
-        {detail?.image && <ZoomFrame image={detail.image} focus={detail.focus} label={source.title} />}
-        <p>{source.body}</p>
-        {Object.values(RECORDS).filter((record) => record.evidence === id && state.isTopicVisited(record.topic)).map((record) =>
-          <p key={record.topic} className="case-observation">복원한 {record.title} · {record.summary}</p>)}
-        <small>{source.limits}</small>
+        <EvidenceDetail state={state} index={index} id={id} />
       </details>
     })}
   </div>
+}
+
+export function InvestigationLog({ state, index }: EvidenceProps) {
+  const notes = investigationNotes(state, index)
+  if (!notes.length) return null
+  return <section className="case-log">
+    <h3>확인한 쟁점과 근거</h3>
+    {notes.map(note => {
+      const sources = note.ids.filter(id => state.owns(id))
+      const text = <><strong>{note.title}</strong><span>{note.detail}</span></>
+      if (!sources.length) return <p key={note.detail}>{text}</p>
+      return <details key={note.detail}>
+        <summary>{text}</summary>
+        <div className="case-sources">
+          <strong>{index.evidenceDef(sources[0])?.title}</strong>
+          <EvidenceDetail state={state} index={index} id={sources[0]!} />
+          <Sources state={state} index={index} ids={sources.slice(1)} />
+        </div>
+      </details>
+    })}
+  </section>
 }
 
 export function ReplyEvidence({ state, index }: { state: GameState; index: ContentIndex }) {

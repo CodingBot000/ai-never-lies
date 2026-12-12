@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { GameSessionApi } from '../../app/useGameSession'
 import type { ContentIndex } from '../../core/content/contentIndex'
 import type { PuzzleDefinitionDto, PuzzleDraftDto } from '../../core/content/dto'
@@ -67,15 +67,59 @@ function Connections({ api, puzzle, index, draft, feedback }: ReviewProps) {
         {next.to === 'n_collision' && <Sources state={state} index={index} ids={['ev08', 'ev32', 'ev33']} />}
       </> : <>
         <h2>두 경로를 함께 설명할 수 있나요?</h2>
-        <div className="hearing-route">
-          <span>결함 입력 + 검증 제거</span><span>운행중지 해제</span>
-          <strong>후방 신호 채택</strong><strong>도로 투입</strong>
-          <b>제동 제한 → 충돌 경로</b>
-        </div>
+        <HearingPath api={api} draft={draft} index={index} />
         <p>운행중지가 유지됐다면 차가 출발하지 않았습니다. 상태 확인이 작동했다면 이 신호로 제동을 제한하지 않았을 겁니다.</p>
       </>}
     </section>
   </>
+}
+
+const pathSteps = [
+  { name: '두 출발점', ends: ['n_false_rear','n_onroad'], text: '센서는 뒤차가 있다고 보고했다. 운행중지가 풀리면서 이 차량이 도로에 나왔다.' },
+  { name: '후방 신호 채택', ends: ['n_trusted_rear'], text: '센서 상태를 확인하던 절차가 빠져 유효하지 않은 신호가 제동 판단에 쓰였다.' },
+  { name: '제동 제한', ends: ['n_brake_limit'], text: '긴급제동 요청은 도착했다. 도로에 나온 차량에서 잘못된 후방 신호가 제동 강도를 제한했다.' },
+  { name: '충돌 경로', ends: ['n_collision'], text: '강한 감속이 뒤늦게 시작돼 충돌 지점에 이르렀다. 제동 기록과 대조시험을 함께 확인할 수 있다.' },
+]
+
+function HearingPath({ api, draft, index }: Pick<ReviewProps, 'api' | 'draft' | 'index'>) {
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const last = pathSteps.length - 1
+  useEffect(() => {
+    if (!playing) return
+    const pause = () => setPlaying(false)
+    const timer = window.setTimeout(() => {
+      if (document.hidden || document.querySelector('[role="dialog"], .anl-shell[inert]')) return pause()
+      setStep(step + 1)
+      if (step + 1 >= last) pause()
+    }, 3000)
+    document.addEventListener('visibilitychange', pause)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', pause)
+    }
+  }, [playing, step, last])
+  const current = pathSteps[step]!
+  const ids = draft.edgeProofs.filter(proof => current.ends.includes(proof.to)).flatMap(proof => proof.evidenceIds)
+  return <div className="hearing-path">
+    <div className="hearing-route" aria-label="두 경로가 만나는 과정">
+      {pathSteps.map(({name}, i) =>
+        <button type="button" key={name} className="anl-button"
+          aria-pressed={step === i} data-path-step={i} onClick={() => { setPlaying(false); setStep(i) }}>
+          {i === 0 ? <><span>잘못된 후방 입력</span><span>운행중지 해제</span></> :
+            i === 1 ? <><span>↓ {name}</span><span>↓ 도로 투입</span></> :
+            i === 2 ? '↘ 제동 제한 ↙' : '↓ ' + name}
+        </button>)}
+    </div>
+    <p aria-live="polite">{current.text}</p>
+    <button type="button" className="anl-button" onClick={() => {
+      if (step === last) setStep(0)
+      setPlaying(!playing)
+    }}>{playing ? '경로 멈춤' : step === last ? '경로 다시 재생' : '인과 경로 재생'}</button>
+    <div key={step} onClickCapture={() => setPlaying(false)}>
+      <Sources state={api.session!.state} index={index} ids={[...new Set(ids)]} />
+    </div>
+  </div>
 }
 
 const sections: Record<string, string> = {

@@ -3,7 +3,7 @@ import type { AppSettings } from './settings'
 import type { GameSessionApi } from './useGameSession'
 import type { PressLineDto, ProgressSnapshot, SceneDefinitionDto } from '../core/content/dto'
 import { Phases } from '../core/state/gameState'
-import { investigationNotes } from '../core/state/investigationNotes'
+import { InvestigationLog } from '../features/investigation/EvidenceTrail'
 import { assetUrl } from '../shared/assets/assetCatalog'
 import { formatContentText } from '../shared/i18n/contentText'
 import { Modal } from '../shared/components/Modal'
@@ -15,7 +15,8 @@ import { EvidencePanel } from '../features/evidence/EvidencePanel'
 import { HintPanel } from '../features/hints/HintPanel'
 import { HubScreen } from '../features/hub/HubScreen'
 import { PuzzleHost } from '../features/puzzles/PuzzleHost'
-import { IncidentReplay, SceneInvestigation, Notebook } from '../features/investigation/SceneInvestigation'
+import { SceneInvestigation, Notebook } from '../features/investigation/SceneInvestigation'
+import { IncidentReplay, ReplayTrace } from '../features/investigation/IncidentReplay'
 import { question } from '../features/investigation/questions'
 import { RearCameraLeads } from '../features/rearCamera/RearCameraInvestigation'
 import { SaveLoadPanel } from '../features/save/SaveLoadPanel'
@@ -136,10 +137,11 @@ export function GameShell({ api, portrait, settings, onSettingsChange }: GameShe
   }, [portrait, modal, review, inDialogue, transient.length, run])
 
   if (!session || !index || !state) return null
-  const notes = modal === 'log' ? investigationNotes(state, index) : []
   const completedSave = showTitle ? session.saves.latestCompletedEpisode() : null
 
-  const backgroundAsset = backgroundFor(state, scene)
+  const blackout = state.phase === Phases.PreDialogue && state.dialogueCursor === 5 &&
+    (scene?.id === 's010' || scene?.id === 's650')
+  const backgroundAsset = blackout ? '' : backgroundFor(state, scene)
   const backgroundUrl = backgroundAsset ? assetUrl(backgroundAsset) : null
   const lines = sceneLines(state, index)
   const interactionCue = state.phase === Phases.Interaction ? (INTERACTION_PORTRAIT_CUES[state.currentSceneId] ?? '') : ''
@@ -148,7 +150,7 @@ export function GameShell({ api, portrait, settings, onSettingsChange }: GameShe
     (inDialogue && state.phase !== Phases.BranchChoice
       ? currentLine?.portraitAssetId || lastPortraitBefore(lines, state.dialogueCursor)
       : '')
-  const portraitUrl = portraitAsset ? assetUrl(portraitAsset) : null
+  const portraitUrl = !blackout && portraitAsset ? assetUrl(portraitAsset) : null
 
   const newGame = (): void => {
     if (session.saves.exists('autosave') && !window.confirm(index.ui('ui.new_game_confirm'))) return
@@ -195,15 +197,17 @@ export function GameShell({ api, portrait, settings, onSettingsChange }: GameShe
           archiveEnabled={!!completedSave}
         />
       ) : (
-        <div className="anl-stage" key={session.loadRevision}>
+        <div className="anl-stage" data-blackout={blackout} key={session.loadRevision}>
           {backgroundUrl ? <img className="anl-stage__bg" src={backgroundUrl} alt="" /> : null}
-          {scene?.id === 's010' && backgroundAsset === 'cg_emergency_before' ? (
+          {scene?.id === 's010' && backgroundAsset === 'cg_emergency_before' && state.dialogueCursor >= 3 ? (
             <div className="anl-stage-record-warning" role="status" aria-label="차내 경고 표시">
               <strong>EMERGENCY MANEUVER</strong>
               <span>기록 동기화 T-1.79</span>
             </div>
           ) : null}
           {portraitUrl ? <img key={portraitUrl} className="anl-stage__portrait" src={portraitUrl} alt="" /> : null}
+          {scene?.id === 's650' && inDialogue && state.dialogueCursor < 5 &&
+            <div className="stage-speed"><ReplayTrace index={index} pin={state.dialogueCursor} /></div>}
           <main id="anl-main" className="anl-stage__main">
             {state.phase === Phases.Interaction ? <PuzzleHost {...screenProps} /> : null}
             {scene && (scene.screenType === 'hub' || state.phase === Phases.HubActive) && state.phase !== Phases.Interaction ? (
@@ -312,14 +316,7 @@ export function GameShell({ api, portrait, settings, onSettingsChange }: GameShe
       {modal === 'log' ? (
         <Modal title={index.ui('ui.notebook')} onClose={() => setModal(null)} wide>
           {scene && <Notebook api={api} state={state} index={index} close={() => setModal(null)} />}
-          {notes.length ? (
-            <section>
-              <h3>확인한 쟁점과 근거</h3>
-              <ol className="anl-log">
-                {notes.map((note) => <li key={note.detail}><strong>{note.title}</strong><p>{note.detail}</p></li>)}
-              </ol>
-            </section>
-          ) : null}
+          <InvestigationLog state={state} index={index} />
           <ol className="anl-log">
             {log.length === 0 ? <li className="anl-muted">기록된 대사가 없습니다.</li> : null}
             {log.map((entry, position) => (
