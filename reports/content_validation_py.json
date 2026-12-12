@@ -42,6 +42,11 @@
       "detail": ""
     },
     {
+      "name": "scene.observations",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "scene.transition_refs",
       "ok": true,
       "detail": ""
