@@ -7,11 +7,15 @@ import { assetRegions } from '../../shared/assets/assetCatalog'
 import { overlaysForEvidence, regionLabel } from '../../shared/assets/evidenceOverlays'
 import { investigationOverlays } from '../../shared/assets/evidenceOverlays'
 import { Modal } from '../../shared/components/Modal'
-import { sceneLabel } from '../../shared/i18n/sceneLabels'
-import { puzzleLabel } from '../../shared/i18n/puzzleLabels'
+import { question } from '../investigation/questions'
+import { Sources } from '../investigation/SceneInvestigation'
+import { BrakeTimeline, TrialDistance } from './BrakeInvestigation'
+import { CompareRecords, ExposureTable } from './CompareRecords'
+import { HearingReview } from './HearingReview'
 import { formatContentText } from '../../shared/i18n/contentText'
 import { PUZZLE_OBJECTIVES } from '../../core/hints/puzzleObjectives'
 import { itemLabel } from '../../shared/i18n/reportLabels'
+import { RearCameraPuzzle } from '../rearCamera/RearCameraPuzzle'
 import './puzzle.css'
 
 export function PuzzleHost(props: ScreenProps) {
@@ -31,11 +35,16 @@ export function PuzzleHost(props: ScreenProps) {
     case 'trace_mapping':
       return <SlotAssignWidget {...props} puzzle={puzzle} />
     case 'timeline_order':
+      return <section className="anl-puzzle anl-puzzle--timeline" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
+        <PuzzleHeader api={api} puzzle={puzzle} />
+        <BrakeTimeline api={api} state={state} index={index} />
+        <SubmitButton api={api} feedback={props.feedback} puzzle={puzzle} />
+      </section>
     case 'chronology':
     case 'deployment_chain':
       return <OrderingWidget {...props} puzzle={puzzle} index={index} />
     case 'cross_camera':
-      return <CrossCameraWidget {...props} puzzle={puzzle} index={index} />
+      return <RearCameraPuzzle api={api} puzzle={puzzle} feedback={props.feedback} />
     case 'argument_choice':
     case 'diff_select':
     case 'assumption_link':
@@ -44,9 +53,11 @@ export function PuzzleHost(props: ScreenProps) {
     case 'counterfactual':
       return <CounterfactualWidget {...props} puzzle={puzzle} />
     case 'causal_graph':
-      return <CausalWidget {...props} puzzle={puzzle} index={index} />
     case 'responsibility_matrix':
-      return <ReportWidget {...props} puzzle={puzzle} index={index} />
+      return <HearingReview key={puzzle.id} api={api} puzzle={puzzle} index={index} feedback={props.feedback}>
+        {puzzle.type === 'causal_graph' ? <CausalWidget {...props} puzzle={puzzle} index={index} /> :
+          <ReportWidget {...props} puzzle={puzzle} index={index} />}
+      </HearingReview>
     default:
       return <p>지원하지 않는 퍼즐 형식입니다: {puzzle.type}</p>
   }
@@ -165,6 +176,7 @@ function StatementWidget({ api, puzzle, index, feedback, onTransient }: WidgetPr
         </ul>
       </div>
       <div className="anl-puzzle__col">
+        <CompareRecords api={api} puzzle={puzzle} />
         <SelectedSummary api={api} puzzle={puzzle} index={index} />
         <InvestigationExcerpt api={api} evidenceId={puzzle.id === 'p12' ? 'ev23' :
           puzzle.id === 'p18' ? 'ev29' : puzzle.id === 'p19' ? 'ev36' : undefined} />
@@ -214,16 +226,32 @@ function SlotAssignWidget({ api, puzzle, feedback }: WidgetProps) {
 
   const candidates = puzzle.valuePairs.map((pair) => pair.value).filter(Boolean)
     .filter((value) => !index.hasEvidence(value) || session.state.owns(value))
+    .sort(stableOrder)
   if (puzzle.type === 'trace_mapping') {
     for (const moduleId of ['perception', 'planner', 'brake_supervisor', 'vehicle_controller']) {
       if (!candidates.includes(moduleId)) candidates.push(moduleId)
     }
   }
 
+  const trace = puzzle.type === 'trace_mapping'
+  const captions: Record<string, string> = {
+    ev06: '차량 P3.8 · 충돌 1.84초 전 · 94.7%',
+    ev02: '다음 날 06:20 · UNKNOWN 41%',
+    ev07: '차량 P3.8과 오프라인 R4.1의 입력·시각 대조',
+    '-8.1': 'BR-884 · 충돌 1.82초 전 요청',
+    '-2.0': 'BR-884 · 1.80초 전 허용',
+    '-6.2': '속도 기록 · 0.46초 전 실제 감속',
+    perception: '보행자 판정', planner: 'BR-884 요청 발송',
+    brake_supervisor: 'BR-884 수신 → 허용 강도 산출', vehicle_controller: '허용 강도 실행',
+  }
   return (
     <div className="anl-puzzle anl-puzzle--two" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
       <div className="anl-puzzle__col">
         <PuzzleHeader api={api} puzzle={puzzle} />
+        {trace && <p className="case-observation">BR-884 · 인식 → 계획 → 조정 → 실행</p>}
+        {!trace && session.state.isTopicVisited('s110_frames_restored') && <p className="case-observation">
+          복원한 장면 목록 · NV-017의 검은 우산 장면을 기준으로 계산 조건을 비교합니다.
+        </p>}
         <ul className="anl-slot-list">
           {puzzle.valuePairs.map((pair) => (
             <li key={pair.key}>
@@ -239,11 +267,12 @@ function SlotAssignWidget({ api, puzzle, feedback }: WidgetProps) {
             </li>
           ))}
         </ul>
+        <Sources state={session.state} index={index} ids={puzzle.requiredEvidenceIds} />
       </div>
       <div className="anl-puzzle__col">
         <h2 className="anl-puzzle__hint">{selectedSlot ? `${slotLabel(selectedSlot)}에 배치할 항목` : '배치할 항목'}</h2>
         <div className="anl-candidate-list">
-          {candidates.map((value) => (
+          {candidates.filter((value) => !trace || (selectedSlot === 'modifiedBy' ? !!moduleLabel(value) : !moduleLabel(value))).map((value) => (
             <button
               key={value}
               type="button"
@@ -252,10 +281,12 @@ function SlotAssignWidget({ api, puzzle, feedback }: WidgetProps) {
               onClick={() => {
                 if (!selectedSlot) return
                 run('PlaceCard', { slot: selectedSlot, value })
+                const next = puzzle.valuePairs.find(({ key }) => !placed(key))
+                if (next) setSelectedSlot(next.key)
               }}
             >
               {valueLabel(index, value)}
-              {index.evidenceDef(value)?.source ? <small className="anl-card-source">{index.evidenceDef(value)?.source}</small> : null}
+              <small className="anl-card-source">{captions[value]}</small>
             </button>
           ))}
         </div>
@@ -278,15 +309,25 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
   if (!session || !index) return null
   const draft = session.state.getDraft(puzzle.id, false)
   const placed = (draft?.placedCards ?? []).filter((card) => card.slot === 'order').map((card) => card.value)
-  const pool = [...puzzle.orderedIds].sort((a, b) => stableOrder(a, b))
+  const pool = [...puzzle.orderedIds.slice(1), ...puzzle.orderedIds.slice(0, 1)]
 
-  const choiceTitle =
-    puzzle.type === 'timeline_order' ? 'ui.timeline_interpret' : puzzle.type === 'chronology' ? '최종 상태' : '결론'
+  const maintenance = puzzle.type === 'chronology'
+
+  const captions: Record<string, string> = {
+    ev15: '10월 7일 · 센서 경고와 운행중지',
+    ev16: '10월 9일 · 건조한 낮에만 제한 승인',
+    ev17: '10월 17일 · 비가 오자 재발, 09:14 운행중지',
+    ev22: '설계 · 3.5 변경 내역',
+    ev27: '설치 · 10월 15일 NV-017의 빌드와 대조',
+    ev28: '이행 · 출시 조건을 충족했는지 검토',
+  }
+  const complete = placed.length === pool.length
+  const ordered = placed.every((id, position) => id === puzzle.orderedIds[position])
 
   return (
     <div className="anl-puzzle anl-puzzle--three" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
       <div className="anl-puzzle__col">
-        <h2 className="anl-puzzle__hint">{index.ui('ui.causal_cards')}</h2>
+        <PuzzleHeader api={api} puzzle={puzzle} />
         <div className="anl-candidate-list">
           {pool.map((id) => (
             <button
@@ -296,13 +337,14 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
               data-value={id}
               onClick={() => run('PlaceCard', { slot: 'order', value: id })}
             >
-              {cardLabel(index, id)}
+              {index.evidenceDef(id)?.title}
+              <small className="anl-card-source">{captions[id]}</small>
             </button>
           ))}
         </div>
       </div>
       <div className="anl-puzzle__col">
-        <h2 className="anl-puzzle__hint">배치 순서</h2>
+        <h2 className="anl-puzzle__hint">{maintenance ? '정비 일지 · 오래된 기록부터' : '변경 → 설치 → 조건 확인'}</h2>
         <ol className="anl-order-list">
           {placed.map((id) => (
             <li key={id}>
@@ -311,25 +353,21 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
                 className="anl-order-item"
                 onClick={() => run('PlaceCard', { slot: 'order', value: id })}
               >
-                {cardLabel(index, id)}
+                {captions[id]}
               </button>
             </li>
           ))}
           {placed.length === 0 ? <li className="anl-muted">카드를 클릭해 순서대로 배치하십시오.</li> : null}
         </ol>
-        {puzzle.valuePairs.length > 0 ? (
-          <dl className="anl-annotation">
-            {puzzle.valuePairs.filter((pair) => pair.key !== 'limit_rearRiskScore' || session.state.owns('ev10')).map((pair) => (
-              <div key={pair.key}>
-                <dt>{annotationLabel(pair.key)}</dt>
-                <dd>{pair.value}{pair.key === 'requestToStrongMs' ? ' ms' : ''}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        {placed.length > 0 && !ordered && <p role="status">먼저 놓인 순서가 맞는지 확인하세요. 다시 누르면 해당 기록만 뺄 수 있어요.</p>}
+        <Sources state={session.state} index={index} ids={placed} />
+        {ordered && complete && maintenance && <PermitReview />}
+        {ordered && complete && !maintenance && <p className="case-observation">
+          설치 해시 일치 · 수동 해제 차량 제외 미구현 · 조합 시험 보류
+        </p>}
       </div>
       <div className="anl-puzzle__col">
-        <h2 className="anl-puzzle__hint">{index.ui(choiceTitle)}</h2>
+        <h2 className="anl-puzzle__hint">{maintenance ? '사고 당일의 운행 상태' : 'NV-017의 배포 상태'}</h2>
         <ChoiceButtons api={api} choices={CHOICE_OPTIONS[puzzle.id] ?? puzzle.correctChoiceIds} />
         <SubmitButton api={api} feedback={feedback} puzzle={puzzle} />
       </div>
@@ -337,86 +375,21 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
   )
 }
 
-// ---------------------------------------------------------------- cross camera
-
-function CrossCameraWidget({ api, puzzle, index, feedback }: WidgetProps & { index: ContentIndex }) {
-  const { session, run } = api
-  const [picker, setPicker] = useState(false)
-  if (!session || !index) return null
-  const draft = session.state.getDraft(puzzle.id, false)
-  const windows = [
-    { id: 't_minus_2_to_minus_0_3', label: '충돌 2.0초~0.3초 전' },
-    { id: 'before_event', label: '충돌 8~6초 전' },
-    { id: 'after_event', label: '충돌 1~3초 후' },
-  ]
-
-  return (
-    <div className="anl-puzzle anl-puzzle--two" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
-      <div className="anl-puzzle__col">
-        <PuzzleHeader api={api} puzzle={puzzle} />
-        <h2 className="anl-puzzle__hint">{index.ui('ui.select_time')}</h2>
-        <div className="anl-candidate-list">
-          {windows.map((window) => (
-            <button
-              key={window.id}
-              type="button"
-              className={`anl-candidate${draft?.comparisonWindowId === window.id ? ' anl-candidate--placed' : ''}`}
-              data-window-id={window.id}
-              onClick={() => run('SelectComparisonWindow', { targetId: window.id })}
-            >
-              {window.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="anl-puzzle__col">
-        <h2 className="anl-puzzle__hint">{index.ui('ui.compare_window')}</h2>
-        {draft?.comparisonWindowId === 't_minus_2_to_minus_0_3' ? (
-          <div className="anl-comparison-frames">
-            {['ev12', 'ev13', 'ev14'].filter((id) => session.state.owns(id)).map((id) => {
-              const evidence = index.evidenceDef(id)
-              return evidence ? (
-                <figure key={id}>
-                  <EvidenceImage assetId={evidence.imageAssetId} alt={evidence.title} regions={assetRegions(evidence.imageAssetId)}
-                    overlays={overlaysForEvidence(id)} showRegions={false} />
-                  <figcaption>{evidence.title}</figcaption>
-                </figure>
-              ) : null
-            })}
-          </div>
-        ) : draft?.comparisonWindowId ? <p className="anl-muted">이 구간에는 같은 시각으로 대조한 프레임이 없습니다.</p> : null}
-        <SelectedEvidence api={api} puzzle={puzzle} index={index} />
-        <button
-          type="button"
-          className="anl-button anl-button--small"
-          data-action="open-evidence-picker"
-          onClick={() => setPicker(true)}
-        >
-          {index.ui('ui.compare_add')}
-        </button>
-        <SubmitButton api={api} feedback={feedback} puzzle={puzzle} />
-      </div>
-      {picker ? (
-        <EvidencePickerModal
-          api={api}
-          index={index}
-          max={3}
-          initialIds={draft?.selectedEvidenceIds}
-          onClose={() => setPicker(false)}
-          onConfirm={(ids) => {
-            run('SelectEvidence', { ids })
-            setPicker(false)
-          }}
-        />
-      ) : null}
-    </div>
-  )
+function PermitReview() {
+  const [day, setDay] = useState(0)
+  const stamps = ['10월 7일 · 운행중지', '10월 9일 · 건조한 낮에 한정', '10월 17일 · 비가 오자 승인 철회', '10월 18일 · 야간 강우']
+  return <section className="case-paper">
+    <strong>{stamps[day]}</strong>
+    <input type="range" min={0} max={3} value={day} aria-label="운행 조건 날짜"
+      onChange={(event) => setDay(event.currentTarget.valueAsNumber)} />
+    <button className="anl-button" type="button" onClick={() => setDay(3)}>사고 당일로 넘기기</button>
+    {day === 3 && <p>마지막 정비 도장은 전날 09:14에 찍혔습니다.</p>}
+  </section>
 }
 
 // ---------------------------------------------------------------- choice
 
 const CHOICE_OPTIONS: Record<string, string[]> = {
-  p05: ['none_until_impact', 'weak_then_strong', 'network_gap'],
   p08: ['conditional_active', 'withdrawn', 'permanent'],
   p10: ['safe_by_count', 'all_certainly_unsafe', 'exposure_not_equivalent'],
   p12: ['never_approved', 'conditional_approval_unverified', 'unconditional_approval'],
@@ -428,6 +401,7 @@ const CHOICE_OPTIONS: Record<string, string[]> = {
 function ChoiceWidget({ api, puzzle, feedback }: WidgetProps) {
   const { session, index, run } = api
   const [picker, setPicker] = useState(false)
+  const [overlay, setOverlay] = useState(0)
   if (!session || !index) return null
   const draft = session.state.getDraft(puzzle.id, false)
 
@@ -435,7 +409,22 @@ function ChoiceWidget({ api, puzzle, feedback }: WidgetProps) {
     return (
       <div className="anl-puzzle anl-puzzle--diff" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
         <PuzzleHeader api={api} puzzle={puzzle} />
-        <div className="anl-diff">
+        <div className="case-paper">
+          <div className="version-tracks">
+            <div><strong>3.4</strong><span>충돌임박 확인</span><span>센서 상태 대기·검증</span><span>후방 위험 비교</span></div>
+            <div style={{ transform: 'translateY(-' + overlay + '%)' }}>
+              <strong>3.5</strong><span>충돌임박 확인</span><span className="version-gap">{overlay >= 90 ? '대기·검증 생략' : '빈 구간'}</span><span>후방 위험 비교</span>
+            </div>
+          </div>
+          <input aria-label="두 버전의 처리 순서 겹치기" type="range" min={0} max={100} value={overlay}
+            onChange={(event) => setOverlay(event.currentTarget.valueAsNumber)} />
+          <button type="button" className="anl-button" onClick={() => setOverlay(overlay ? 0 : 100)}>
+            {overlay ? '나란히 보기' : '처리 순서 겹치기'}
+          </button>
+          <p>처리 시간 118ms → 97ms · 줄어든 구간을 찾고 그 원인을 연결하세요.</p>
+          <Sources state={session.state} index={index} ids={['ev24']} />
+        </div>
+        <details><summary>두 버전의 코드 원문</summary><div className="anl-diff">
           <div>
             <h3>변경 전 v3.4</h3>
             <pre>{`[imminent_override]
@@ -466,7 +455,8 @@ if rear_risk_score > 70:
     return limited_request(-2.0)
 return emergency_request`}</pre>
           </div>
-        </div>
+        </div></details>
+        <h2 className="anl-puzzle__hint">달라진 단계와 21ms가 든 이유를 하나씩 고르세요.</h2>
         <div className="anl-diff__actions">
           <button
             type="button"
@@ -509,6 +499,7 @@ return emergency_request`}</pre>
     return (
       <div className="anl-puzzle anl-puzzle--matrix" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
         <PuzzleHeader api={api} puzzle={puzzle} />
+        <p className="case-observation">대조할 조건 · 결함 센서 / 수동 해제 / 조사 대상 3.5 / 야간 강우</p>
         <div className="anl-matrix__dims">
           {dims.map((dim) => (
             <div key={dim.key} className="anl-matrix__row">
@@ -542,7 +533,10 @@ return emergency_request`}</pre>
               </tr>
             </thead>
             <tbody>
-              {matrix.rows.map((row) => {
+              {matrix.rows.filter((row) => dims.every(({ key }) => {
+                const value = placedValues(draft)[key]
+                return !value || row[key as keyof typeof row] === value
+              })).map((row) => {
                 const match =
                   placedValues(draft).sensor === row.sensor &&
                   placedValues(draft).overrideState === row.overrideState &&
@@ -554,7 +548,7 @@ return emergency_request`}</pre>
                     <td>{optionLabel(row.overrideState)}</td>
                     <td>{optionLabel(row.version)}</td>
                     <td>{optionLabel(row.condition)}</td>
-                    <td>{row.verification} · {row.note}</td>
+                    <td>{optionLabel(row.verification)} · {row.note}</td>
                   </tr>
                 )
               })}
@@ -564,6 +558,7 @@ return emergency_request`}</pre>
             {index.ui('ui.matrix_total')}: {puzzle.valuePairs[0]?.value ?? '-'}
           </p>
         </div>
+        <p>표에 일치하는 줄이 없으면 선택한 조건을 바꿔 보세요. 제외된 시험은 결과도 없습니다.</p>
         <ChoiceButtons api={api} choices={CHOICE_OPTIONS.p14 ?? []} />
         <SubmitButton api={api} feedback={feedback} puzzle={puzzle} />
       </div>
@@ -575,12 +570,9 @@ return emergency_request`}</pre>
     <div className="anl-puzzle anl-puzzle--two" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
       <div className="anl-puzzle__col">
         <PuzzleHeader api={api} puzzle={puzzle} />
-        {puzzle.id === 'p10' && session.state.owns('ev20') ? (
-          <details>
-            <summary>{index.evidenceDef('ev20')?.title}</summary>
-            <p>{index.evidenceDef('ev20')?.body}</p>
-          </details>
-        ) : null}
+        {puzzle.id === 'p10' ? <ExposureTable api={api} /> : <CompareRecords api={api} puzzle={puzzle} />}
+      </div>
+      <div className="anl-puzzle__col">
         <ChoiceButtons api={api} choices={options} />
         {puzzle.type === 'assumption_link' ? (
           <>
@@ -622,14 +614,16 @@ function CounterfactualWidget({ api, puzzle, feedback }: WidgetProps) {
   if (!session || !index) return null
   const draft = session.state.getDraft(puzzle.id, false)
   const ran = draft?.ranCaseIds ?? []
-  const caseIds = puzzle.requiredCaseIds
+  const firstTrial = session.state.getBranchValue('first_trial')
+  const caseIds = ['historical', ...puzzle.requiredCaseIds.filter((id) => id !== 'historical')
+    .sort((a, b) => Number(b === firstTrial) - Number(a === firstTrial))]
   const results = puzzle.valuePairs
 
   return (
     <div className="anl-puzzle anl-puzzle--two" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
       <div className="anl-puzzle__col">
         <PuzzleHeader api={api} puzzle={puzzle} />
-        <h2 className="anl-puzzle__hint">재구성 사례</h2>
+        <h2 className="anl-puzzle__hint">실제 조건을 먼저 실행한 뒤 한 가지씩 바꿔 보세요.</h2>
         <div className="anl-candidate-list">
           {caseIds.map((caseId) => (
             <div key={caseId} className="anl-case">
@@ -647,6 +641,7 @@ function CounterfactualWidget({ api, puzzle, feedback }: WidgetProps) {
               key={caseId}
               type="button"
               className={`anl-candidate${ran.includes(caseId) ? ' anl-candidate--placed' : ''}`}
+              disabled={caseId !== 'historical' && !ran.includes('historical')}
               data-case-id={caseId}
               onClick={() => run('RunCounterfactualCase', { targetId: caseId })}
             >
@@ -665,6 +660,7 @@ function CounterfactualWidget({ api, puzzle, feedback }: WidgetProps) {
                 <th>{caseLabel(pair.key)}</th>
                 <td>
                   {ran.includes(pair.key) ? masterLabel(pair.value) : '미실행'}
+                  {ran.includes(pair.key) && <TrialDistance caseId={pair.key} index={index} />}
                   {ran.includes(pair.key) && predictions[pair.key] ? <small className="anl-card-source">내 예상 · {masterLabel(predictions[pair.key] ?? '')}</small> : null}
                 </td>
               </tr>
@@ -740,7 +736,6 @@ function CausalWidget({ api, puzzle, index, feedback }: WidgetProps & { index: C
               }}
             >
               <span>{node.label}</span>
-              <small>{node.kind}</small>
             </button>
           ))}
         </div>
@@ -756,7 +751,7 @@ function CausalWidget({ api, puzzle, index, feedback }: WidgetProps & { index: C
               <li key={key} className={proofEdge === key ? 'is-active' : ''}>
                 <button type="button" className="anl-edge" data-edge-key={key} onClick={() => setProofEdge(key)}>
                   <span>
-                    {nodeLabel(edge.from)} → {nodeLabel(edge.to)} ({edge.kind})
+                    {nodeLabel(edge.from)} → {nodeLabel(edge.to)} ({edge.kind === 'signal' ? '신호' : '인과'})
                   </span>
                   <small>근거 · {evidenceNames(index, draft?.edgeProofs.find((proof) =>
                     `${proof.from}|${proof.to}|${proof.kind}` === key)?.evidenceIds)}</small>
@@ -984,11 +979,10 @@ function ImportInvestigationButton({ api, draft, feedback }: {
 export function PuzzleHeader({ api, puzzle }: { api: ScreenProps['api']; puzzle: PuzzleDefinitionDto }) {
   const { session, index } = api
   if (!session || !index) return null
-  const scene = index.scene(session.state.currentSceneId)
   return (
     <header className="anl-puzzle__header">
       <h1>
-        {scene ? sceneLabel(scene.id) : ''} · {puzzleLabel(puzzle.id)}
+        {question(puzzle.sceneId, session.state)}
       </h1>
       <p className="anl-puzzle__tip">{PUZZLE_OBJECTIVES[puzzle.id]}</p>
     </header>
@@ -1078,11 +1072,12 @@ function SubmitButton({
           const result = run(command)
           if (result) {
             const message = result.message || result.reasonCode
-            feedback(formatContentText(message, index))
+            feedback(result.status === 'Solved' ? '' : formatContentText(message, index))
           }
         }}
       >
-        {index.ui(puzzle.type === 'statement_refutation' ? 'ui.statement_present' : 'ui.submit')}
+        {puzzle.id === 'p05' ? '감속 구간을 수첩에 붙이기' :
+          index.ui(puzzle.type === 'statement_refutation' ? 'ui.statement_present' : 'ui.submit')}
       </button>
     </div>
   )
@@ -1250,20 +1245,6 @@ export function choiceLabel(id: string): string {
   return labels[id] ?? id
 }
 
-function eventLabel(id: string): string {
-  const labels: Record<string, string> = {
-    detect: '보행자 판정',
-    request: '긴급제동 요청',
-    limit: '제동 강도 제한',
-    warning: '차내 경고 표시',
-    weak_apply: '약한 제동 시작',
-    bypass: '독립 충돌임박 경로가 제한 해제',
-    strong_apply: '강한 제동 시작',
-    impact: '충돌',
-  }
-  return labels[id] ?? ''
-}
-
 function moduleLabel(id: string): string {
   const labels: Record<string, string> = {
     perception: '대상 인식',
@@ -1307,6 +1288,9 @@ function optionLabel(id: string): string {
     supervisor_3_5: '제동 조정기 3.5',
     dry_day: '건조/주간',
     rain_night: '강우/야간',
+    all_weather: '모든 날씨',
+    included: '포함', excluded: '제외', incomplete: '미완료',
+    dispatch_block_only: '배차 차단만', limited_existing: '일부 자료',
   }
   return labels[id] ?? id
 }
@@ -1314,7 +1298,7 @@ function optionLabel(id: string): string {
 function caseLabel(id: string): string {
   const labels: Record<string, string> = {
     historical: '사고 당시 조건',
-    gate_restored: '건강검증 복원',
+    gate_restored: '센서 상태 확인',
     dispatch_blocked: '운행중지 유지',
   }
   return labels[id] ?? id
@@ -1327,28 +1311,6 @@ function masterLabel(id: string): string {
     no_trip: '운행 없음',
   }
   return labels[id] ?? id
-}
-
-function annotationLabel(key: string): string {
-  const labels: Record<string, string> = {
-    requestToStrongMs: '요청-강한 제동 간격',
-    detect_classScore: '판정 신뢰도',
-    request_requestId: '요청 ID',
-    request_frontRiskScore: '전방 위험',
-    limit_rearRiskScore: '후방 위험',
-  }
-  return labels[key] ?? key
-}
-
-function cardLabel(index: ContentIndex, id: string): string {
-  const event = eventLabel(id)
-  if (event) {
-    const eventIndex = index.eventIndex(id)
-    const entry = index.eventAt(eventIndex)
-    const time = entry ? ` (T${entry.relativeMs >= 0 ? '+' : ''}${(entry.relativeMs / 1000).toFixed(2)}s)` : ''
-    return event + time
-  }
-  return index.evidenceDef(id)?.title ?? id
 }
 
 function stableHash(value: string): number {

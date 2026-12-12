@@ -4,6 +4,7 @@ import { GameState } from '../../core/state/gameState'
 import { Diag } from '../diagnostics'
 
 export type LoadOutcome = 'Ok' | 'Missing' | 'Corrupt' | 'Incompatible' | 'UnknownIds'
+type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export interface LoadResult {
   outcome: LoadOutcome
@@ -41,9 +42,9 @@ function getDefaultStorage(): Storage | undefined {
 export class SaveService {
   private readonly contentVersion: string
   private readonly artManifestSha256: string
-  private readonly storage: Storage | undefined
+  private readonly storage: SaveStorage | undefined
 
-  constructor(contentVersion: string, artManifestSha256: string, storage: Storage | undefined = getDefaultStorage()) {
+  constructor(contentVersion: string, artManifestSha256: string, storage: SaveStorage | undefined = getDefaultStorage()) {
     this.contentVersion = contentVersion ?? ''
     this.artManifestSha256 = artManifestSha256 ?? ''
     this.storage = storage

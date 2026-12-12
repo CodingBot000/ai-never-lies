@@ -4,11 +4,13 @@ import { applySettings, loadSettings, saveSettings, type AppSettings } from './s
 import { useGameSession } from './useGameSession'
 import { ErrorBoundary } from './ErrorBoundary'
 import { PortraitNotice } from './PortraitNotice'
+import { RearCameraPreview } from '../features/rearCamera/RearCameraInvestigation'
 import { APP_TITLE } from './env'
 import './shell.css'
 
 export function App() {
-  const api = useGameSession()
+  const rearCameraPreview = new URLSearchParams(window.location.search).get('play') === 'rear-camera'
+  const api = useGameSession(rearCameraPreview)
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings())
 
   useEffect(() => {
@@ -51,8 +53,12 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <PortraitNotice />
-      <GameShell api={api} settings={settings} onSettingsChange={updateSettings} />
+      {rearCameraPreview ? <RearCameraPreview api={api} /> : (
+        <>
+          <PortraitNotice />
+          <GameShell api={api} settings={settings} onSettingsChange={updateSettings} />
+        </>
+      )}
     </ErrorBoundary>
   )
 }

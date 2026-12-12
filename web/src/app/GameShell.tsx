@@ -5,7 +5,6 @@ import type { PressLineDto, ProgressSnapshot, SceneDefinitionDto } from '../core
 import { Phases } from '../core/state/gameState'
 import { investigationNotes } from '../core/state/investigationNotes'
 import { assetUrl } from '../shared/assets/assetCatalog'
-import { sceneLabel } from '../shared/i18n/sceneLabels'
 import { formatContentText } from '../shared/i18n/contentText'
 import { Modal } from '../shared/components/Modal'
 import { isEditableTarget } from '../shared/keyboard/isEditableTarget'
@@ -16,6 +15,9 @@ import { EvidencePanel } from '../features/evidence/EvidencePanel'
 import { HintPanel } from '../features/hints/HintPanel'
 import { HubScreen } from '../features/hub/HubScreen'
 import { PuzzleHost } from '../features/puzzles/PuzzleHost'
+import { IncidentReplay, SceneInvestigation, Sources } from '../features/investigation/SceneInvestigation'
+import { question } from '../features/investigation/questions'
+import { RearCameraLeads } from '../features/rearCamera/RearCameraInvestigation'
 import { SaveLoadPanel } from '../features/save/SaveLoadPanel'
 import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { TitleScreen } from '../features/title/TitleScreen'
@@ -35,10 +37,17 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
   const [modal, setModal] = useState<ModalKind | null>(null)
   const [transient, setTransient] = useState<PressLineDto[]>([])
   const [feedback, setFeedback] = useState('')
+  const [review, setReview] = useState<'umbrella' | 'replay' | null>(null)
   const [goalOpen, setGoalOpen] = useState(false)
   const [archiveSnapshot, setArchiveSnapshot] = useState<ProgressSnapshot | null>(null)
   const [log, setLog] = useState<{ speaker: string; text: string }[]>([])
   const [lastSaveMessage, setLastSaveMessage] = useState('')
+
+  useEffect(() => {
+    if (!lastSaveMessage) return
+    const timer = window.setTimeout(() => setLastSaveMessage(''), 2400)
+    return () => window.clearTimeout(timer)
+  }, [lastSaveMessage])
 
   const state = session?.state
   const scene = state && index ? index.scene(state.currentSceneId) : null
@@ -85,7 +94,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (isEditableTarget(event.target)) return
+      if (isEditableTarget(event.target) || review || document.querySelector('[role="dialog"]') && !modal) return
       if (event.key === 'Escape') {
         if (modal) {
           setModal(null)
@@ -94,7 +103,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
         }
         return
       }
-      if (event.key === ' ' && !modal && inDialogue) {
+      if (event.key === ' ' && !modal && inDialogue && !(event.target instanceof HTMLElement && event.target.closest('.case-controls, .case-sources, .case-review-button'))) {
         event.preventDefault()
         if (transient.length > 0) setTransient((previous) => previous.slice(1))
         else run('AdvanceDialogue')
@@ -102,7 +111,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [modal, inDialogue, transient.length, run])
+  }, [modal, review, inDialogue, transient.length, run])
 
   if (!session || !index || !state) return null
   const notes = modal === 'log' ? investigationNotes(state, index) : []
@@ -185,11 +194,25 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
               <ArchiveScreen {...screenProps} onReturn={() => run('ContinueScene')} />
             ) : null}
             {showTransition ? (
-              <TransitionPanel {...screenProps} notice={feedback} />
+              <TransitionPanel key={state.currentSceneId} {...screenProps} notice={feedback} />
             ) : null}
           </main>
         </div>
       )}
+      {inDialogue && (scene?.id === 's010' && state.dialogueCursor >= 2 && state.dialogueCursor < 5 || scene?.id === 's650') && (
+        <button type="button" className="anl-button case-review-button" onClick={() => {
+          if (scene.id === 's010') {
+            run('MarkObservation', { targetId: 'umbrella' })
+            setReview('umbrella')
+          } else setReview('replay')
+        }}>{scene.id === 's010' ? '창밖을 잠시 보기' : '내가 찾은 순간 보기'}</button>
+      )}
+      {review && <Modal title={review === 'umbrella' ? '빗속의 횡단보도' : '사고 직전 재구성'} wide onClose={() => setReview(null)}>
+        {review === 'umbrella' ? <div className="case-frame">
+          <img src={assetUrl('ev_front_base') ?? undefined} alt="빗속의 검은 우산" />
+          <strong>횡단보도 위, 검은 우산이 보인다.</strong>
+        </div> : <IncidentReplay state={state} index={index} initial={Math.min(5, state.dialogueCursor)} />}
+      </Modal>}
       {inDialogue || transient.length > 0 ? (
         <DialogueLayer
           api={api}
@@ -257,6 +280,10 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
       ) : null}
       {modal === 'log' ? (
         <Modal title={index.ui('ui.notebook')} onClose={() => setModal(null)} wide>
+          {scene && <section className="case-paper">
+            <strong>{question(scene.id, state)}</strong>
+            <Sources state={state} index={index} ids={index.puzzle(state.activePuzzleId)?.requiredEvidenceIds ?? scene.requiredReadEvidenceIds} />
+          </section>}
           {notes.length ? (
             <section>
               <h3>확인한 쟁점과 근거</h3>
@@ -317,13 +344,14 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
   )
 }
 
-function TransitionPanel({ api, openModal, notice }: ScreenProps & { notice: string }) {
+function TransitionPanel({ api, feedback, openModal, notice }: ScreenProps & { notice: string }) {
   const { session, index, run } = api
   if (!session || !index) return null
   const state = session.state
   const scene = index.scene(state.currentSceneId)
   if (!scene) return null
-  const parent = [...index.scenes.values()].find((candidate) => candidate.childSceneIds?.includes(scene.id))?.id
+  const parent = [...index.scenes.values()].find((candidate) =>
+    candidate.childSceneIds.includes(scene.id) || candidate.optionalChildSceneIds.includes(scene.id))?.id
   const transition = session.dispatcher.transitionAvailable()
   const readCheck = state.phase === Phases.ReadCheck
   const available = readCheck ? session.dispatcher.canContinue().can : transition.available
@@ -332,9 +360,14 @@ function TransitionPanel({ api, openModal, notice }: ScreenProps & { notice: str
   return (
     <div className="anl-transition">
       <div className="anl-transition__panel">
-        <h1>{sceneLabel(scene.id)}</h1>
+        <h1>{question(scene.id, state)}</h1>
         {notice ? <p className="anl-feedback" role="status">{notice}</p> : null}
-        <p className="anl-muted">{session.hints.resolve(state).sceneTip}</p>
+        {scene.id === 's220' && state.isPuzzleSolved('p07') ? (
+          <RearCameraLeads api={api} feedback={feedback} />
+        ) : <SceneInvestigation api={api} state={state} index={index} />}
+        {scene.id === 's650' ? (
+          <IncidentReplay state={state} index={index} />
+        ) : null}
         {scene.id === 's650' ? (
           <details>
             <summary>검증한 사고 경로 다시 보기</summary>
@@ -356,12 +389,16 @@ function TransitionPanel({ api, openModal, notice }: ScreenProps & { notice: str
             onClick={() => {
               if (available) {
                 run('ContinueScene')
+                if (readCheck && session.state.phase === Phases.ReadyToExit && session.dispatcher.transitionAvailable().available) {
+                  run('ContinueScene')
+                }
               } else {
                 run('ReturnToHub')
               }
             }}
           >
-            {available ? index.ui('ui.continue_scene') : parent ? index.ui('ui.return_to_hub') : index.ui('ui.continue_scene')}
+            {parent && transition.target === parent ? index.ui('ui.return_to_hub') :
+              scene.id === 's410' ? '승인 기록으로 이동' : scene.id === 's170' ? '제동 경로 추적하기' : index.ui('ui.continue_scene')}
           </button>
           {blocked ? (
             <>
@@ -403,7 +440,8 @@ function goalText(api: GameSessionApi): string {
   const context = session.hints.resolve(session.state)
   const parts: string[] = []
   if (context.sceneTip) parts.push(context.sceneTip)
-  if (context.nextAction) parts.push(formatContentText(context.nextAction, index))
+  if (context.nextAction) parts.push(index.hasScene(context.nextAction)
+    ? question(context.nextAction, session.state) : formatContentText(context.nextAction, index))
   return parts.join(' · ') || index.ui('ui.interaction_hint')
 }
 
@@ -416,7 +454,9 @@ const INTERACTION_PORTRAIT_CUES: Record<string, string> = {
 
 function backgroundFor(state: { currentSceneId: string; dialogueCursor: number }, scene: SceneDefinitionDto | null): string {
   if (!scene) return 'bg_bureau_night'
-  if (scene.id === 's650') return 'cg_hearing_wide'
+  if (scene.id === 's650') {
+    return ['ev_front_base', 'ev_front_base', 'ev_rear_empty', 'ev_cabin_base', 'cg_emergency_before', 'cg_scene_after'][state.dialogueCursor] ?? 'cg_hearing_wide'
+  }
   if (scene.id === 's710') return 'cg_epilogue_window'
   if (scene.id === 's010') {
     if (state.dialogueCursor < 2) return 'cg_ride_before'

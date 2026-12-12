@@ -163,7 +163,8 @@ export class GameSession {
 
     let checkpoint = result.reasonCode === 'branch_advanced' ||
       result.reasonCode === 'branch_retry' || result.reasonCode === 'branch_dialogue_complete' ||
-      result.reasonCode === 'investigation_imported'
+      result.reasonCode === 'investigation_imported' || result.reasonCode === 'radar_match' ||
+      result.reasonCode === 'radar_restored' || result.reasonCode === 'observation_marked'
     if (!checkpoint) {
       for (const event of result.events) {
         if (event.kind === 'evidence_granted' || event.kind === 'puzzle_solved' || event.kind === 'scene_completed') {

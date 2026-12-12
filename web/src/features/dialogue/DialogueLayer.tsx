@@ -5,6 +5,7 @@ import { allConditionsMet } from '../../core/conditions/conditionEvaluator'
 import { isAutomaticFamilyIntroduction } from '../../core/conditions/branchProgress'
 import { Phases } from '../../core/state/gameState'
 import { resolveCurrentLine } from './dialogueModel'
+import { BranchInvestigation } from '../investigation/SceneInvestigation'
 import './dialogue.css'
 
 interface DialogueLayerProps {
@@ -132,14 +133,16 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
         </button>
       ) : null}
       {showBranches ? (
-        <div className="anl-dialogue__choices" role="group" aria-label="선택지">
+        <div className="anl-dialogue__choices" role="group" aria-label="선택지" onClick={(event) => event.stopPropagation()}>
+          <BranchInvestigation state={state} api={api} index={index} />
           {state.currentSceneId === 's550' ? (
             <p className="anl-muted">
               선택 조사 · 승객 보충 면담 {state.isSceneCompleted('s520') ? '완료' : '생략'} ·
               유족 면담 {state.isSceneCompleted('s530') ? '완료' : '생략'}
             </p>
           ) : null}
-          {branches.map((branch) => (
+          {branches.filter((branch) => !state.isSceneCompleted(state.currentSceneId) ||
+            (!branch.visited && index.branch(branch.id)?.condition.length)).map((branch) => (
             <button
               key={branch.id}
               type="button"

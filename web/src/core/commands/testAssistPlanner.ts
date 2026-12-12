@@ -214,11 +214,14 @@ export function planTestAssist(index: ContentIndex, state: GameState): AssistPla
     }
     case PuzzleTypes.ResponsibilityMatrix: {
       if (!puzzle.reportProofRequirements) return blocked(plan, 'missing_solution')
+      const existing = state.getDraft(puzzle.id, false)?.reportPlacements ?? []
       for (const proof of puzzle.reportProofRequirements) {
-        const place = make(CommandKinds.PlaceCard)
-        place.slot = proof.section
-        place.value = proof.item
-        plan.commands.push(place)
+        if (!existing.some((entry) => entry.item === proof.item && entry.section === proof.section)) {
+          const place = make(CommandKinds.PlaceCard)
+          place.slot = proof.section
+          place.value = proof.item
+          plan.commands.push(place)
+        }
         const select = make(CommandKinds.SelectEvidence)
         select.targetId = proof.item
         const set = firstSet(proof.sufficientEvidenceSets)

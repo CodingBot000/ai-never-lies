@@ -58,6 +58,11 @@ async function solvePuzzle(page: Page, puzzle: PuzzleDefinitionDto): Promise<voi
       await activate(page, root.locator('[data-action="submit-puzzle"]'))
       break
     case 'timeline_order':
+      await activate(page, root.getByRole('button', { name: '두 충돌 지점 맞추기' }))
+      await activate(page, root.locator('[data-pin="strong_apply"]'))
+      await activate(page, root.locator('[data-pin="weak_apply"]'))
+      await activate(page, root.locator('[data-action="submit-puzzle"]'))
+      break
     case 'chronology':
     case 'deployment_chain':
       for (const value of puzzle.orderedIds) {
@@ -69,9 +74,11 @@ async function solvePuzzle(page: Page, puzzle: PuzzleDefinitionDto): Promise<voi
       await activate(page, root.locator('[data-action="submit-puzzle"]'))
       break
     case 'cross_camera':
-      await activate(page, root.locator(`[data-window-id="${puzzle.correctChoiceIds[0]}"]`))
-      await activate(page, root.locator('[data-action="open-evidence-picker"]'))
-      await chooseEvidence(page, firstEvidenceSet(puzzle.sufficientEvidenceSets))
+      await root.getByRole('slider', { name: '두 영상의 재생 위치' }).focus()
+      await page.keyboard.press('ArrowLeft')
+      for (const region of await root.locator('[data-region-id="rear_lane"]').all()) {
+        await activate(page, region)
+      }
       await activate(page, root.locator('[data-action="submit-puzzle"]'))
       break
     case 'argument_choice':
@@ -106,28 +113,14 @@ async function solvePuzzle(page: Page, puzzle: PuzzleDefinitionDto): Promise<voi
       await activate(page, root.locator('[data-action="submit-puzzle"]'))
       break
     case 'causal_graph':
-      for (const edge of puzzle.requiredEdges) {
-        await activate(page, root.locator(`[data-edge-kind="${edge.kind}"]`))
-        await activate(page, root.locator(`[data-node-id="${edge.from}"]`))
-        await activate(page, root.locator(`[data-node-id="${edge.to}"]`))
-      }
-      for (const proof of puzzle.edgeProofRequirements) {
-        const key = `${proof.from}|${proof.to}|${proof.kind}`
-        await activate(page, root.locator(`[data-edge-key="${key}"]`))
-        await activate(page, root.locator('[data-action="open-edge-proof-picker"]'))
-        await chooseEvidence(page, firstEvidenceSet(proof.sufficientEvidenceSets))
+      for (const from of ['n_gate_removed', 'n_false_rear', 'n_onroad', 'n_trusted_rear', 'n_brake_limit']) {
+        await activate(page, root.locator(`[data-join="${from}"]`))
       }
       await activate(page, root.locator('[data-action="submit-puzzle"]'))
       break
     case 'responsibility_matrix':
-      for (const proof of puzzle.reportProofRequirements) {
-        await activate(page, root.locator(`.anl-report__palette [data-report-item="${proof.item}"]`))
-        await activate(page, root.locator(`[data-report-section="${proof.section}"]`))
-        await activate(page, root.locator(`[data-proof-item="${proof.item}"]`))
-        await chooseEvidence(page, firstEvidenceSet(proof.sufficientEvidenceSets))
-      }
-      await activate(page, root.locator('.anl-report__palette [data-report-item="no_intent_or_criminal_verdict"]'))
-      await activate(page, root.locator('[data-report-section="limit"]'))
+      await activate(page, root.locator('[data-review="postIncident"]'))
+      await activate(page, root.locator('[data-review="limit"]'))
       await activate(page, root.locator('[data-action="submit-puzzle"]'))
       break
     default:

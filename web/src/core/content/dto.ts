@@ -345,7 +345,10 @@ export interface ReportEvidenceDto {
 
 export interface PuzzleDraftDto {
   puzzleId: string
+  radarGrid?: string
+  radarFields?: string
   investigationImported?: boolean
+  guidedReview?: boolean
   selectedStatementId: string
   selectedEvidenceIds: string[]
   choiceIds: string[]

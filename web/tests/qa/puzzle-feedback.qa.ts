@@ -38,8 +38,7 @@ async function submitDeclaredPartial(page: Page, puzzle: PuzzleDefinitionDto): P
       break
     case 'p07':
       await root.locator(`[data-window-id="${puzzle.correctChoiceIds[0]}"]`).click()
-      await root.locator('[data-action="open-evidence-picker"]').click()
-      await chooseEvidence(page, [puzzle.sufficientEvidenceSets[0]?.requiredIds[0] ?? ''])
+      await root.locator('[data-camera="ev12"] [data-region-id="rear_lane"]').click()
       break
     case 'p15':
       await root.locator(`[data-value="${puzzle.orderedIds[0]}"]`).click()

@@ -1,8 +1,32 @@
 import type { ContentIndex } from '../content/contentIndex'
 import type { GameState } from './gameState'
+import { RECORDS } from '../puzzles/radarRecovery'
 
 export function investigationNotes(state: GameState, index: ContentIndex): { title: string; detail: string }[] {
   const notes: { title: string; detail: string }[] = []
+  for (const record of Object.values(RECORDS)) {
+    if (state.isTopicVisited(record.topic)) notes.push({ title: '복원한 ' + record.title, detail: record.summary })
+  }
+  for (const topic of state.visitedTopics) {
+    const response = index.branch(topic)?.dialogue?.find((line) => line.speaker !== '조사관')
+    if (response && topic.endsWith('_restored')) {
+      notes.push({ title: `${response.speaker} · 복원 기록 제시`, detail: response.text })
+    }
+  }
+  const observations = [
+    ['s010_umbrella', '빗속의 귀갓길', '앞유리 너머 횡단보도에서 검은 우산을 보았다.'],
+    ['s110_signal', '현장 · 신호 대조', '충돌 시각 23:42:17.221은 보행 허용 구간 안이다.'],
+    ['s240_vehicle', '운행 상태의 공백', '전날 운행중지 기록과 사고 기록의 차량 번호가 NV-017로 같다.'],
+    ['s330_read', '최민규의 진술', '09:19 위험을 확인하고 회신한 사실을 인정했다.'],
+    ['s330_released', '최민규의 진술', '09:31 운행중지를 직접 해제했다고 밝혔다.'],
+    ['s340_road', '도로 투입', '운행중지 해제는 이 차가 현장에 있었던 이유를 설명한다.'],
+    ['s340_controller', '후속 질문', '유효하지 않은 센서 신호가 왜 제동을 제한했을까?'],
+    ['s520_timing', '승객과 대조한 기록', '경고는 1.79초 전, 강한 감속은 0.46초 전이었다.'],
+    ['s540_revision', '발표문 수정', '사후 재분석 표기가 삭제된 발표를 한서진이 승인했다.'],
+  ] as const
+  for (const [key, title, detail] of observations) {
+    if (state.getBranchValue(key)) notes.push({ title, detail })
+  }
   const companyRequested = state.isTopicVisited('b_s130_origin')
   const passengerVisit = state.visitedScenes.indexOf('s120')
   const companyVisit = state.visitedScenes.indexOf('s130')

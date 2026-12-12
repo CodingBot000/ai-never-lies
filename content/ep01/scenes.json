@@ -728,7 +728,7 @@
           ]
         }
       ],
-      "tipText": "p07에서 T-2.0~T-0.3 구간을 선택하고 두 영상과 레이더 자료를 연결한다."
+      "tipText": "레이더가 뒤차를 감지한 순간으로 이동하고, 두 영상에서 표시된 차로를 확인하세요."
     },
     {
       "id": "s230",
@@ -1236,7 +1236,7 @@
         "dlg_s411_001",
         "dlg_s411_002"
       ],
-      "branchGroupIds": [],
+      "branchGroupIds": ["cg_s411"],
       "advancingGroupIds": [],
       "interactionIds": [
         "p12"
@@ -1282,7 +1282,7 @@
         "dlg_s420_002",
         "dlg_s420_003"
       ],
-      "branchGroupIds": [],
+      "branchGroupIds": ["cg_s420"],
       "advancingGroupIds": [],
       "interactionIds": [
         "p13"

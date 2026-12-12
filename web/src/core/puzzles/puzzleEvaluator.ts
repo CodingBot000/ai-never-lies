@@ -245,7 +245,7 @@ function evalChronology(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): Puz
 
 function evalCrossCamera(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): PuzzleEvalResult {
   const expectedWindow = puzzle.correctChoiceIds?.[0] ?? ''
-  if (draft.comparisonWindowId !== expectedWindow) return wrong(puzzle, '같은 시간 구간의 자료를 비교하십시오.')
+  if (draft.comparisonWindowId !== expectedWindow) return wrong(puzzle)
   const match = matchEvidenceSet(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)
   if (match >= 0) return solved(puzzle, match)
   return partial(puzzle.partialText || '선택한 구간에 필요한 자료를 모두 연결하지 않았습니다.')

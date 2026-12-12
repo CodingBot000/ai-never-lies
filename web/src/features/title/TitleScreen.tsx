@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { APP_TITLE, ART_CONTRACT_VERSION, CONTENT_VERSION, EPISODE_SUBTITLE, SAVE_SCHEMA_VERSION } from '../../app/env'
 import { Modal } from '../../shared/components/Modal'
+import { assetUrl } from '../../shared/assets/assetCatalog'
 import './title.css'
 
 interface TitleScreenProps {
@@ -24,15 +25,15 @@ export function TitleScreen({
 
   return (
     <section className="anl-title" aria-labelledby="anl-title-name">
+      <img className="anl-title__bg" src={assetUrl('ev_front_base') ?? undefined} alt="" />
       <div className="anl-title__layout">
         <div className="anl-title__copy">
-          <p className="anl-title__eyebrow">교통사고 조사 비주얼 노벨</p>
+          <p className="anl-title__eyebrow">{EPISODE_SUBTITLE}</p>
           <h1 id="anl-title-name" className="anl-title__name">
             {APP_TITLE}
           </h1>
-          <p className="anl-title__subtitle">{EPISODE_SUBTITLE}</p>
           <p className="anl-title__tagline">
-            기록은 남아 있다. 그러나 기록이 말하는 순서는 하나가 아니다. 1.8초 전의 명령을 추적한다.
+            비가 쏟아지던 밤, 로보택시는 왜 멈추지 못했을까? 영상과 진술을 대조하고 손상된 기록을 복원해 사고 직전을 재구성하세요.
           </p>
         </div>
         <ul className="anl-title__menu">
@@ -69,11 +70,6 @@ export function TitleScreen({
           </li>
         </ul>
       </div>
-      <footer className="anl-title__footer">
-        <span>콘텐츠 {CONTENT_VERSION}</span>
-        <span>아트 계약 {ART_CONTRACT_VERSION}</span>
-        <span>저장 스키마 v{SAVE_SCHEMA_VERSION}</span>
-      </footer>
       {infoOpen ? (
         <Modal title="정보" onClose={() => setInfoOpen(false)}>
           <p>《{APP_TITLE}》 {EPISODE_SUBTITLE}</p>

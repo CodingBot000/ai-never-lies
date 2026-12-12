@@ -17,6 +17,8 @@ export const CommandKinds = {
   ConnectNodes: 'ConnectNodes',
   RemoveEdge: 'RemoveEdge',
   SelectComparisonWindow: 'SelectComparisonWindow',
+  SwapRadarBlocks: 'SwapRadarBlocks',
+  MarkObservation: 'MarkObservation',
   RunCounterfactualCase: 'RunCounterfactualCase',
   SubmitPuzzle: 'SubmitPuzzle',
   ImportInvestigation: 'ImportInvestigation',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { GameSessionApi } from '../../app/useGameSession'
 import type { EvidenceDefinitionDto } from '../../core/content/dto'
+import { RECORDS } from '../../core/puzzles/radarRecovery'
 import { EvidenceImage } from '../../shared/assets/EvidenceImage'
 import { assetRegions } from '../../shared/assets/assetCatalog'
 import { overlaysForEvidence } from '../../shared/assets/evidenceOverlays'
@@ -48,6 +49,8 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
 
   if (!session || !index || !state) return null
 
+  const attachments = Object.values(RECORDS).filter((record) => state.isTopicVisited(record.topic))
+  const attachment = attachments.find((record) => record.evidence === selected?.id)
   const selectEvidence = (evidence: EvidenceDefinitionDto): void => {
     setSelectedId(evidence.id)
     setTab('summary')
@@ -83,7 +86,7 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
                   data-evidence-id={evidence.id}
                   onClick={() => selectEvidence(evidence)}
                 >
-                  <span>{evidence.title}</span>
+                  <span>{evidence.title}{attachments.some((record) => record.evidence === evidence.id) ? ' · 복원 기록 첨부' : ''}</span>
                   <span className="anl-evidence__item-tags">
                     {!state.hasRead(evidence.id) ? <em>{index.ui('ui.evidence_unread')}</em> : null}
                     {evidence.kind === 'video' ? <span>{index.ui('ui.evidence_kind_video')}</span> : null}
@@ -97,6 +100,12 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
           {selected ? (
             <>
               <h3 className="anl-evidence__title">{selected.title}</h3>
+              {attachment ? (
+                <div className="rear-camera__finding">
+                  <strong>복원한 {attachment.title}</strong>
+                  <p>{attachment.summary}</p>
+                </div>
+              ) : null}
               <div className="anl-evidence__tabs" role="group" aria-label="보기 전환">
                 <button
                   type="button"

@@ -52,7 +52,7 @@
       "scopeId": "p02",
       "level": 3,
       "textId": "hint_p02_h3",
-      "text": "증언 st120_02에 ev05를 제시하세요. 이 반박은 거짓말을 입증하는 것이 아니라 기억을 보정합니다.",
+      "text": "두 번째 증언을 짚고 휴대전화 영상의 경고음을 누른 뒤 경고 화면을 붙이세요. 기억과 감속의 차이를 함께 확인해요.",
       "focusTarget": ""
     },
     {
@@ -115,7 +115,7 @@
       "scopeId": "p05",
       "level": 1,
       "textId": "hint_p05_h1",
-      "text": "명령 시각과 실제 감속 시각을 구분하세요.",
+      "text": "두 기록에서 같은 사건을 가리키는 표시를 찾아보세요.",
       "focusTarget": ""
     },
     {
@@ -124,7 +124,7 @@
       "scopeId": "p05",
       "level": 2,
       "textId": "hint_p05_h2",
-      "text": "ev08의 약한 제동과 강한 제동은 서로 다른 사건입니다.",
+      "text": "충돌 지점을 맞춘 뒤 속도선의 기울기를 비교하세요.",
       "focusTarget": ""
     },
     {
@@ -133,7 +133,7 @@
       "scopeId": "p05",
       "level": 3,
       "textId": "hint_p05_h3",
-      "text": "인식→요청→약한 제동→강한 제동→충돌. 1.36초는 요청(-1.82)에서 강한 제동(-0.46)까지입니다.",
+      "text": "막대를 가운데로 맞추고 완만한 구간과 가파른 구간을 각각 누르세요.",
       "focusTarget": ""
     },
     {
@@ -151,7 +151,7 @@
       "scopeId": "p06",
       "level": 2,
       "textId": "hint_p06_h2",
-      "text": "ev10의 requested와 allowed 값을 비교하세요.",
+      "text": "요청 기록과 조정기가 허용한 값을 비교하세요. 실제 감속은 속도 기록에 있습니다.",
       "focusTarget": ""
     },
     {
@@ -160,7 +160,7 @@
       "scopeId": "p06",
       "level": 3,
       "textId": "hint_p06_h3",
-      "text": "변경 모듈은 brake_supervisor, 요청 -8.1→허용 -2.0입니다. 실제 강제동 -6.2와 혼동하지 마세요.",
+      "text": "요청 -8.1, 변경 모듈은 제동 조정기, 허용 -2.0, 실제 강한 감속 -6.2 순으로 붙이세요.",
       "focusTarget": ""
     },
     {
@@ -178,7 +178,7 @@
       "scopeId": "p07",
       "level": 2,
       "textId": "hint_p07_h2",
-      "text": "후방 영상과 외부 CCTV를 같은 시간 구간에 맞추세요.",
+      "text": "시간 막대를 움직여 두 영상을 레이더가 뒤차를 감지한 때로 옮기세요.",
       "focusTarget": ""
     },
     {
@@ -187,7 +187,7 @@
       "scopeId": "p07",
       "level": 3,
       "textId": "hint_p07_h3",
-      "text": "T-2.0~T-0.3에서 ev12·ev13·ev14를 연결합니다. 여기서는 결함 가설까지, 정비 원인은 아직 미확정입니다.",
+      "text": "막대 가운데 '충돌 직전'을 고르세요. 두 영상에서 테두리 안 차로를 각각 누른 뒤 대조 기록을 만드세요.",
       "focusTarget": ""
     },
     {
@@ -295,7 +295,7 @@
       "scopeId": "p11",
       "level": 3,
       "textId": "hint_p11_h3",
-      "text": "health_snapshot_validation 전체를 선택하세요. 21ms를 단순 비교 연산 비용이라고 설명하지 않습니다.",
+      "text": "센서 상태를 받아 확인하는 경로와 상태 동기화 대기·검증에 든 21ms를 함께 고르세요.",
       "focusTarget": ""
     },
     {
@@ -322,7 +322,7 @@
       "scopeId": "p12",
       "level": 3,
       "textId": "hint_p12_h3",
-      "text": "st411_02에 ev23을 제시하고 결론은 conditional_approval_unverified로 선택하세요.",
+      "text": "두 번째 증언에 검토 기록을 붙이고 “조건부 승인했지만 이행 확인 미완료”를 고르세요.",
       "focusTarget": ""
     },
     {
@@ -376,7 +376,7 @@
       "scopeId": "p14",
       "level": 3,
       "textId": "hint_p14_h3",
-      "text": "faulty_sensor + manual_override + supervisor_3_5 + rain_night 조합을 선택하세요.",
+      "text": "결함 센서, 수동 해제, 제동 조정기 3.5, 강우/야간을 고른 뒤 시험표에서 제외된 줄을 확인하세요.",
       "focusTarget": ""
     },
     {
@@ -403,7 +403,7 @@
       "scopeId": "p15",
       "level": 3,
       "textId": "hint_p15_h3",
-      "text": "ev22→ev27→ev28을 연결하고 deployed_with_open_conditions를 선택하세요.",
+      "text": "변경 비교, 실제 배포 이력, 출시 조건 점검표 순으로 놓으세요. 설치는 됐지만 조건은 완료되지 않았어요.",
       "focusTarget": ""
     },
     {
@@ -430,7 +430,7 @@
       "scopeId": "p16",
       "level": 3,
       "textId": "hint_p16_h3",
-      "text": "historical=충돌; gate_restored=보고서 가정에서 회피 가능; dispatch_blocked=운행 자체 없음. 세 결과를 모두 확인하세요.",
+      "text": "사고 당시 조건을 실행하고 센서 상태 확인과 운행중지 유지를 한 번씩 실행하세요. 정지 가능성과 출발하지 않은 경우를 비교하세요.",
       "focusTarget": ""
     },
     {
@@ -457,7 +457,7 @@
       "scopeId": "p17",
       "level": 3,
       "textId": "hint_p17_h3",
-      "text": "정답 연결 7개를 표시합니다. n_fault→n_false_rear; n_override→n_onroad; n_false_rear+n_gate_removed→n_trusted_rear; n_trusted_rear+n_onroad→n_brake_limit; n_brake_limit→n_collision. n_request는 신호 입력선입니다.",
+      "text": "첫 접점에 잘못된 후방 입력과 확인 절차 제거를 붙이세요. 다음은 도로 투입과 결함 입력 채택, 마지막은 제동 제한입니다.",
       "focusTarget": ""
     },
     {
@@ -538,7 +538,7 @@
       "scopeId": "p20",
       "level": 3,
       "textId": "hint_p20_h3",
-      "text": "직접=제동 제한; 기여=결함·해제·검증 제거·미완료 출시; 조직=상충 KPI·위험 인지 후 운영 유지; 사후=분석표 왜곡; 한계=고의·죄명 미확정.",
+      "text": "발표문 수정은 사고 뒤 발표에 두세요. 고의와 형사 죄명은 확정하지 않고 입증한 사실과 자료를 넘깁니다.",
       "focusTarget": ""
     },
     {
@@ -628,7 +628,7 @@
       "scopeId": "s160",
       "level": 1,
       "textId": "hint_scene_s160_h1",
-      "text": "p05의 카드 정렬 후 “약한 제동 뒤 강한 제동”을 선택한다.",
+      "text": "두 충돌 표시를 맞춰 속도선의 변화를 확인한다.",
       "focusTarget": ""
     },
     {
@@ -664,7 +664,7 @@
       "scopeId": "s220",
       "level": 1,
       "textId": "hint_scene_s220_h1",
-      "text": "p07에서 T-2.0~T-0.3 구간을 선택하고 두 영상과 레이더 자료를 연결한다.",
+      "text": "레이더가 뒤차를 감지한 순간으로 이동하고, 두 영상에서 표시된 차로를 확인하세요.",
       "focusTarget": ""
     },
     {

@@ -160,6 +160,16 @@
 }
 
 .anl-hub__card-note {
-  color: var(--anl-text-faint);
-  font-size: var(--anl-text-xs);
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-sm);
+}
+
+@media (min-height: 540px) and (min-width: 960px) {
+  .anl-hub { padding-inline: max(32px, (100vw - 1240px) / 2); }
+  .anl-hub__cards { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); }
+  .anl-hub__card { height: 100%; align-items: stretch; flex-direction: column; gap: 16px; }
+  .anl-hub__thumb { flex: none; height: clamp(140px, 24vh, 250px); }
+  .anl-hub__card-body { padding: 4px 8px 16px; }
+  .anl-hub__card-body strong { font-size: var(--anl-text-lg); }
+  .anl-hub__card-tags { order: 3; }
 }
