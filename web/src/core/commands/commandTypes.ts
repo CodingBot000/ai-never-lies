@@ -19,6 +19,7 @@ export const CommandKinds = {
   SelectComparisonWindow: 'SelectComparisonWindow',
   SwapRadarBlocks: 'SwapRadarBlocks',
   MarkObservation: 'MarkObservation',
+  PredictCase: 'PredictCase',
   RunCounterfactualCase: 'RunCounterfactualCase',
   SubmitPuzzle: 'SubmitPuzzle',
   SetReviewMode: 'SetReviewMode',

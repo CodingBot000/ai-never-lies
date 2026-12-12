@@ -135,6 +135,9 @@ export function evaluatePuzzle(
   const required = index.scene(puzzle.sceneId)?.requiredObservation
   if (required && !state.getBranchValue(puzzle.sceneId + '_' + required) && !state.isPuzzleSolved(puzzle.id)) {
     if (required === 'signal') return partial('충돌 핀을 보행 신호에 맞추세요.')
+    if (required === 'warning' && draft.selectedEvidenceIds.includes('ev03') && !draft.selectedEvidenceIds.includes('ev05')) {
+      return wrong(puzzle, '전방 영상에는 차 안의 소리가 담겼을까요? 승객의 휴대전화 영상에서 경고를 찾아보세요.')
+    }
     if (required === 'warning') return wrong(puzzle, '휴대전화 영상에서 경고가 켜진 순간을 직접 짚어 주세요.')
     if (required === 'approval') return wrong(puzzle, '첫 의견 뒤에 달린 후속 승인 기록을 짚어 주세요.')
   }
@@ -196,11 +199,19 @@ function evalStatement(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto, index
   const match = matchEvidenceSet(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)
   if (match >= 0) return solved(puzzle, match)
   if (anyRequiredEvidenceSelected(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)) {
-    if (puzzle.id === 'p09' && !draft.selectedEvidenceIds.includes('ev18')) {
-      return partial('위험 보고를 확인한 기록은 있습니다. 실제 운행 해제가 이루어진 근거를 확인하세요.')
+    const has = (id: string) => draft.selectedEvidenceIds.includes(id)
+    if (puzzle.id === 'p04' && !has('ev06')) return partial('분석 조건은 확인했습니다. 사고 당시 차량이 직접 내린 판단을 붙여 보세요.')
+    if (puzzle.id === 'p09') return partial(has('ev18')
+      ? '해제한 시각은 확인했습니다. 그 전에 최민규가 보낸 회신은 어디 있나요?'
+      : '위험 보고를 확인한 기록은 있습니다. 실제 운행 해제가 이루어진 근거를 확인하세요.')
+    if (puzzle.id === 'p18') return partial(has('ev29')
+      ? '위험을 알았다는 기록은 있습니다. 그 뒤 서지원이 실제로 내린 결정을 찾아보세요.'
+      : '운영을 유지한 결정은 확인했습니다. 그 전에 받은 위험 보고서에 어떤 권고가 있었나요?')
+    if (puzzle.id === 'p19') {
+      if (!has('ev02')) return partial(has('ev36') ? '수정 승인 기록은 있습니다. 회사가 공개한 발표표에는 어떤 숫자가 남았나요?' : '생성 조건을 확인했습니다. 회사가 공개한 발표표를 함께 놓아 보세요.')
+      if (!has('ev07')) return partial('공개한 수치가 언제 계산됐는지 생성 조건을 확인하세요.')
+      return partial('발표표와 출처는 확인했습니다. 수정 승인 기록에서 표기 삭제를 누가 승인했는지 확인하세요.')
     }
-    if (puzzle.id === 'p18') return partial('구체적인 위험을 알았다는 기록과 운영을 유지했다는 결정을 함께 입증하세요.')
-    if (puzzle.id === 'p19') return partial('발표 내용, 자료가 만들어진 조건, 수정 승인 기록을 함께 확인하세요.')
     const references = [...puzzle.partialText.matchAll(/\bev\d{2}\b/g)].map(([id]) => id)
     return partial((references.every((id) => draft.selectedEvidenceIds.includes(id)) ? puzzle.partialText : '') ||
       '관련 근거가 일부 있습니다. 이 주장에 빠진 사실을 다른 자료로 확인하세요.')
@@ -268,7 +279,9 @@ function evalDiffSelect(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): Puz
   if (!puzzle.correctChoiceIds || puzzle.correctChoiceIds.length === 0) return wrong(puzzle)
   const chosen = puzzle.correctChoiceIds.filter((id) => hasChoice(draft, id)).length
   if (chosen === puzzle.correctChoiceIds.length) return solved(puzzle)
-  if (chosen > 0) return partial('삭제된 블록은 맞습니다. 비용 설명도 함께 선택하십시오.')
+  if (chosen > 0) return partial(hasChoice(draft, 'snapshot_sync_cost')
+    ? '시간이 줄어든 이유는 찾았습니다. 3.5에서는 어떤 단계가 빠졌나요?'
+    : '빠진 단계는 찾았습니다. 성능 기록에서 21ms가 걸리던 작업을 확인하세요.')
   return wrong(puzzle)
 }
 
@@ -280,6 +293,9 @@ function evalAssumptionLink(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto):
   const match = matchEvidenceSet(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)
   if (match >= 0) return solved(puzzle, match)
   if (draft.selectedEvidenceIds && draft.selectedEvidenceIds.length > 0) {
+    if (puzzle.id === 'p13' && draft.selectedEvidenceIds.includes('ev18')) {
+      return partial('실제 해제 기록은 있습니다. 설계 문서에서 결함 차량을 어떻게 처리하기로 했는지 찾아보세요.')
+    }
     return partial('전제는 맞습니다. 실제 운영에서 깨진 근거를 연결하십시오.')
   }
   return partial('전제를 선택하고 반증 자료를 연결하십시오.')

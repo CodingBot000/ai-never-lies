@@ -84,8 +84,16 @@ export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: P
   const review = puzzle.id === 'p12'
   const paired = puzzle.id === 'p13'
   const parts = comparison.parts.filter(([id]) => state.owns(id))
+  const comparisonIds = ['ev06','ev07']
+  const canReuse = puzzle.id === 'p04' && state.isPuzzleSolved('p03') && comparisonIds.every(id => state.owns(id))
+  const combined = [...new Set([...selected, ...comparisonIds])]
   return <section className="case-paper">
     <strong>{comparison.prompt}</strong>
+    {canReuse && combined.length > selected.length &&
+      <button className="anl-button" type="button" disabled={combined.length > 3}
+        onClick={() => run('SelectEvidence', { ids: combined })}>수첩의 출처 대조 붙이기 · 차량 판단과 생성 조건</button>}
+    {canReuse && combined.length > 3 && <p>출처 대조를 붙일 자리가 부족합니다. 먼저 다른 자료를 하나 떼세요.</p>}
+    {canReuse && combined.length === selected.length && <p className="case-observation">차량의 실시간 기록과 사후 분석의 생성 조건을 함께 붙였습니다.</p>}
     {review && <input type="range" min={0} max={2} aria-label="승인 이력" value={frame}
       onChange={(event) => setFrame(event.currentTarget.valueAsNumber)} />}
     {review && <div className="case-controls">
@@ -109,7 +117,7 @@ export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: P
       <p>설계에서는 막힌 차량이 실제로는 배차 가능 상태가 됐습니다.</p>}
     {puzzle.id === 'p09' && selected.includes('ev19') && selected.includes('ev18') &&
       <p>위험 확인 회신에서 해제까지 12분</p>}
-    {selected.length === 3 && <p>다른 자료를 붙이려면 먼저 하나를 떼세요.</p>}
+    {selected.length === 3 && (!canReuse || combined.length <= 3) && <p>다른 자료를 붙이려면 먼저 하나를 떼세요.</p>}
   </section>
 }
 

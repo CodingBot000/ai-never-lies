@@ -170,6 +170,18 @@ export class CommandDispatcher {
         return this.doRemoveEdge(puzzle, draft, command)
       case CommandKinds.SelectComparisonWindow:
         return this.doSelectWindow(draft, command)
+      case CommandKinds.PredictCase: {
+        const key = command.targetId ?? ''
+        const value = command.value ?? ''
+        if (puzzle.type !== PuzzleTypes.Counterfactual || !puzzle.requiredCaseIds.includes(key)) return reject('unknown_case')
+        if (draft.ranCaseIds.includes(key)) return reject('case_already_ran')
+        if (value && !puzzle.valuePairs.some(pair => pair.value === value)) return reject('invalid_prediction')
+        const previous = draft.values.find(pair => pair.key === key)
+        if (!value) draft.values = draft.values.filter(pair => pair.key !== key)
+        else if (previous) previous.value = value
+        else draft.values.push({ key, value })
+        return accept('prediction_updated')
+      }
       case CommandKinds.RunCounterfactualCase:
         return this.doRunCase(puzzle, draft, command)
       case CommandKinds.SubmitPuzzle:

@@ -374,9 +374,15 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
         {placed.length > 0 && !ordered && <p role="status">먼저 놓인 순서가 맞는지 확인하세요. 다시 누르면 해당 기록만 뺄 수 있어요.</p>}
         <Sources state={session.state} index={index} ids={placed} />
         {ordered && complete && maintenance && <PermitReview api={api} />}
-        {ordered && complete && !maintenance && <p className="case-observation">
-          설치 해시 일치 · 수동 해제 차량 제외 미구현 · 조합 시험 보류
-        </p>}
+        {ordered && complete && !maintenance && <div className="case-paper">
+          <strong>설치 기록과 출시 점검표</strong>
+          <p>차량과 설치 기록의 해시가 일치합니다. 수동 해제 차량을 제외하는 조건은 반영되지 않았습니다.</p>
+          <details>
+            <summary>조합 시험 보류 · 승인 조건과 시험표 대조</summary>
+            <p>승인자는 조합 시험 완료를 요구했습니다. 사고 조건은 시험 대상에서 제외됐고, 관련 작업은 미완료로 남았습니다.</p>
+            <Sources state={session.state} index={index} ids={['ev23','ev26']} />
+          </details>
+        </div>}
       </div>
       <div className="anl-puzzle__col">
         <h2 className="anl-puzzle__hint">{maintenance ? '사고 당일의 운행 상태' : 'NV-017의 배포 상태'}</h2>
@@ -540,6 +546,10 @@ return emergency_request`}</pre>
       { key: 'version', options: matrix.dimensions.version },
       { key: 'condition', options: matrix.dimensions.condition },
     ]
+    const filters = placedValues(draft)
+    const matching = matrix.rows.filter(row => dims.every(({ key }) =>
+      !filters[key] || row[key as keyof typeof row] === filters[key] || (key === 'condition' && row.condition === 'all_weather')))
+    const filled = dims.filter(({ key }) => filters[key]).length
     return (
       <div className="anl-puzzle anl-puzzle--matrix" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
         <PuzzleHeader api={api} puzzle={puzzle} />
@@ -553,10 +563,11 @@ return emergency_request`}</pre>
                   <button
                     key={option}
                     type="button"
-                    className={`anl-candidate${placedValues(draft)[dim.key] === option ? ' anl-candidate--placed' : ''}`}
+                    className={`anl-candidate${filters[dim.key] === option ? ' anl-candidate--placed' : ''}`}
+                    aria-pressed={filters[dim.key] === option}
                     data-slot={dim.key}
                     data-value={option}
-                    onClick={() => run('PlaceCard', { slot: dim.key, value: option })}
+                    onClick={() => run(filters[dim.key] === option ? 'RemoveCard' : 'PlaceCard', { slot: dim.key, value: option })}
                   >
                     {optionLabel(option)}
                   </button>
@@ -565,10 +576,17 @@ return emergency_request`}</pre>
             </div>
           ))}
         </div>
+        <p className="case-observation" role="status">
+          조건 {filled} / {dims.length} · 일치하는 행 {matching.length} / {matrix.rows.length}
+          {matching.length === 0 ? ' · 이 조합은 표에 없습니다. 선택한 조건을 다시 눌러 하나씩 해제해 보세요.' :
+            filled === dims.length && matching[0]?.verification === 'excluded' ? ' · 시험 대상에서 제외돼 성공이나 실패를 판단할 결과가 없습니다.' :
+            ' · 조건을 다시 누르면 해제됩니다.'}
+        </p>
         <div className="anl-matrix__table">
           <table>
             <thead>
               <tr>
+                <th>행</th>
                 <th>센서</th>
                 <th>수동 해제</th>
                 <th>버전</th>
@@ -577,17 +595,11 @@ return emergency_request`}</pre>
               </tr>
             </thead>
             <tbody>
-              {matrix.rows.filter((row) => dims.every(({ key }) => {
-                const value = placedValues(draft)[key]
-                return !value || row[key as keyof typeof row] === value
-              })).map((row) => {
-                const match =
-                  placedValues(draft).sensor === row.sensor &&
-                  placedValues(draft).overrideState === row.overrideState &&
-                  placedValues(draft).version === row.version &&
-                  placedValues(draft).condition === row.condition
+              {matching.map((row) => {
+                const match = filled === dims.length
                 return (
                   <tr key={row.index} className={match ? 'is-match' : ''}>
+                    <td>{matrix.rows.indexOf(row) + 1}</td>
                     <td>{optionLabel(row.sensor)}</td>
                     <td>{optionLabel(row.overrideState)}</td>
                     <td>{optionLabel(row.version)}</td>
@@ -602,7 +614,7 @@ return emergency_request`}</pre>
             {index.ui('ui.matrix_total')}: {puzzle.valuePairs[0]?.value ?? '-'}
           </p>
         </div>
-        <p>표에 일치하는 줄이 없으면 선택한 조건을 바꿔 보세요. 제외된 시험은 결과도 없습니다.</p>
+        <p className="anl-muted">실패는 실행한 시험의 결과입니다. 제외는 시험 범위 밖이라는 뜻이고, 미완료는 관련 작업이 남아 있다는 뜻입니다.</p>
         <ChoiceButtons api={api} choices={CHOICE_OPTIONS.p14 ?? []} />
         <SubmitButton api={api} feedback={feedback} puzzle={puzzle} />
       </div>
@@ -654,9 +666,9 @@ return emergency_request`}</pre>
 
 function CounterfactualWidget({ api, puzzle, feedback }: WidgetProps) {
   const { session, index, run } = api
-  const [predictions, setPredictions] = useState<Record<string, string>>({})
   if (!session || !index) return null
   const draft = session.state.getDraft(puzzle.id, false)
+  const predictions = Object.fromEntries((draft?.values ?? []).map(({ key, value }) => [key, value]))
   const ran = draft?.ranCaseIds ?? []
   const firstTrial = session.state.getBranchValue('first_trial')
   const caseIds = ['historical', ...puzzle.requiredCaseIds.filter((id) => id !== 'historical')
@@ -673,10 +685,8 @@ function CounterfactualWidget({ api, puzzle, feedback }: WidgetProps) {
             <div key={caseId} className="anl-case">
               {!ran.includes(caseId) ? <label>
                 {caseLabel(caseId)} 예상 결과 (선택)
-                <select value={predictions[caseId] ?? ''} onChange={(event) => {
-                  const value = event.target.value
-                  setPredictions((previous) => ({ ...previous, [caseId]: value }))
-                }}>
+                <select value={predictions[caseId] ?? ''} onChange={(event) =>
+                  run('PredictCase', { targetId: caseId, value: event.currentTarget.value })}>
                   <option value="">선택 안 함</option>
                   {['collision', 'avoidable_under_assumptions', 'no_trip'].map((value) => <option key={value} value={value}>{masterLabel(value)}</option>)}
                 </select>

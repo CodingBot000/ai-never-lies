@@ -19,6 +19,53 @@ function start(id: string) {
 
 afterEach(() => localStorage.clear())
 
+describe('근거별 피드백과 예상 결과', () => {
+  it.each([
+    ['p04', ['ev07'], '차량이 직접'],
+    ['p09', ['ev18'], '회신'],
+    ['p18', ['ev29'], '실제로 내린 결정'],
+    ['p18', ['ev30'], '위험 보고서'],
+    ['p19', ['ev07','ev36'], '공개한 발표표'],
+    ['p19', ['ev02','ev36'], '생성 조건'],
+    ['p19', ['ev02','ev07'], '누가 승인'],
+  ] as const)('%s에서 빠진 한 가지를 짚고 기존 선택은 유지한다 · %s', (id, ids, hint) => {
+    const session = start(id)
+    session.execute('SelectStatement', { targetId: index.puzzle(id)!.targetStatementId })
+    session.execute('SelectEvidence', { ids: [...ids] })
+    expect(session.execute('PresentEvidence').message).toContain(hint)
+    expect(session.state.getDraft(id, false)?.selectedEvidenceIds).toEqual(ids)
+  })
+
+  it('성능 비용만 맞히면 빠진 처리 단계로 안내한다', () => {
+    const session = start('p11')
+    session.execute('SelectChoice', { targetId: 'snapshot_sync_cost' })
+    expect(session.execute('SubmitPuzzle').message).toContain('어떤 단계')
+  })
+
+  it('예상은 취소·복귀할 수 있고 실제 시험 결과와 분리된다', () => {
+    const session = start('p16')
+    const predict = (value: string) => session.execute('PredictCase', { targetId: 'historical', value })
+    expect(predict('invalid').status).toBe('Rejected')
+    expectAccepted(predict('no_trip'))
+    expect(session.loadGame('autosave').loaded).toBe(true)
+    const draft = () => session.state.getDraft('p16', false)!
+    expect(draft().values).toContainEqual({ key: 'historical', value: 'no_trip' })
+    expect(draft().ranCaseIds).toEqual([])
+    expectAccepted(predict(''))
+    expect(draft().values).toHaveLength(0)
+    expectAccepted(predict('no_trip'))
+    expectAccepted(session.execute('RunCounterfactualCase', {targetId: 'historical'}))
+    expect(predict('collision').status).toBe('Rejected')
+    expect(session.loadGame('autosave').loaded).toBe(true)
+    expect(draft().values).toContainEqual({ key: 'historical', value: 'no_trip' })
+    expect(draft().ranCaseIds).toEqual(['historical'])
+    for (const targetId of ['gate_restored', 'dispatch_blocked']) {
+      expectAccepted(session.execute('RunCounterfactualCase', { targetId }))
+    }
+    expect(session.execute('SubmitPuzzle').status).toBe('Solved')
+  })
+})
+
 describe('저장 복귀', () => {
   it('쓰기 실패 시 기존 자동 저장과 현재 편집을 보존하고 다시 시도한다', () => {
     const storage = new Map<string, string>()
