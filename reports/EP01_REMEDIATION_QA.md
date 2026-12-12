@@ -9,13 +9,17 @@
 | 구분 | 내용 |
 | --- | --- |
 | 로컬 기준 | 이전 작업을 포함한 `1a5c38a`에서 현상을 재현했다. 저장·진행·심리는 `e15def1`, 조사 동선·근거·연출·소리는 `2d73b93`에 반영했다. |
-| 배포 소스 | `2d73b931c6d20ad997b9974d440a029e717f1fb8`의 Git 아카이브. 동일 커밋을 별도 체크아웃한 뒤 의존성 설치부터 다시 검증했다. |
+| 모바일 보완 | `bfaa962` 회전과 대화·설정, `036887f` Safari 복원판과 Esc 키, `a0a9acd` 확대 면담의 버튼 겹침 수정 |
+| 배포 소스 | `a0a9acd0c95dbc870ce934030d9451935156c74b`의 Git 아카이브. 별도 폴더에 같은 커밋을 풀어 의존성 설치부터 다시 검증했다. |
 | 운영 프로젝트 | `miracle3days-projects/ai-never-lies` · 대표 주소 `https://ai-never-lies.vercel.app/` |
-| 반영 결과 | `dpl_7SrcK8bbjxzqULyQkj5TrgRj2GrH` · Production Ready. 운영 후보를 빌드한 뒤 기존 도메인에 승격했다. |
-| 릴리스 식별 | JS `index-GLzTzp-D.js` · CSS `index-E2QBAWIJ.css` · 캐시 `anl-ep01-723eecc10aa5e3e3` · 콘텐츠 `ep01.v1.0.0` · 저장 스키마 1 |
-| 직전 운영 배포 | `dpl_E3LU61vdAiEdkQaTLgG63nUyvj7v` · JS `index-DAdJjpqf.js` · 캐시 `anl-ep01-a44b2c850df878a6` |
+| 반영 결과 | `dpl_7FGEnkvLMAMM6VKNhUA5nc3HjDTw` · Production Ready. 기존 프로젝트의 대표 주소를 그대로 사용한다. |
+| 릴리스 식별 | JS `index-D_gI1pRQ.js` · CSS `index-DWOGSWbl.css` · 캐시 `anl-ep01-89e0bee268409427` · 콘텐츠 `ep01.v1.0.0` · 저장 스키마 1 |
+| 직전 운영 배포 | `dpl_7SrcK8bbjxzqULyQkj5TrgRj2GrH` · 소스 `2d73b93` · JS `index-GLzTzp-D.js` · 캐시 `anl-ep01-723eecc10aa5e3e3` |
+| 최초 교체 전 | `dpl_E3LU61vdAiEdkQaTLgG63nUyvj7v` · JS `index-DAdJjpqf.js` · 캐시 `anl-ep01-a44b2c850df878a6` |
 
 후보 고유 주소는 기존 Vercel 접근 정책으로 비로그인 요청에 302를 반환했다. 후보의 빌드 파일은 Vercel CLI로 확인했다. 승격 후 **대표 주소**에서 쿠키나 우회 자격 증명이 없는 요청이 HTTP 200을 반환했다. 새 Chromium과 WebKit 세션에서 실제 타이틀, 새 게임, 이어하기, 뒤차 체험의 복원판을 확인했다.
+
+HTML·JS·CSS·서비스워커 파일은 후보와 대표 주소에서 각각 받아 검증 빌드와 바이트 단위로 대조했다. 네 파일 모두 일치했다. 공개본에서 Chromium은 오프라인, WebKit은 150% 터치 입력으로 각각 엔딩에 도달했다. 이전 방문 프로필에서 파일을 받는 중 바로 닫으면 기존 화면이 유지됐다. 온라인 설치가 끝난 뒤 기존 게임 탭을 모두 닫고 다시 열자 새 캐시 73개 파일이 준비됐고 이전 저장을 오프라인에서도 체크섬 변경 없이 불러왔다. 사이트 데이터 삭제는 필요하지 않다.
 
 ## 재현과 수정 확인
 
@@ -37,12 +41,28 @@
 | `npm ci`, `npm run lint`, `npm run typecheck` | 통과. 설치 시 개발 의존성 감사 경고 6건(중간 3, 높음 3). `npm audit --omit=dev` 결과 0건. |
 | `validate:content`, `check_story_routes.py`, `fonts:check` | 콘텐츠 23개, 경로 37개 통과. 문자 677개를 글꼴 2종에서 확인했다. |
 | `test:run` | 단위·통합 92개 통과 |
-| `test:e2e` · `test:e2e:webkit` | Chromium 데스크톱·가로 모바일 46개, WebKit 23개 통과 |
+| `test:e2e` · `test:e2e:webkit` | Chromium 데스크톱·가로 모바일 54개, WebKit 27개 통과 |
 | `test:qa:keyboard` · `test:qa:puzzles` | 키보드 3개와 20개 퍼즐 오답·부분답 검증 통과 |
 | `test:qa:responsive` · `test:qa:overlays` | 43개 장면·20개 퍼즐의 데스크톱과 가로 모바일 150% 배치, 증거 표시 10종 확인 |
 | `test:qa:offline` · `build:vercel` · `check:release` · `assets:check` | 오프라인 재실행, 선캐시 73개, 정적 파일 74개, 자산 동기화 65개, 개발 도구 제외 확인 |
 
 [저장·관찰·조합 테스트](../web/tests/unit/remediation.test.ts) · [브라우저 편집 복귀 시험](../web/tests/e2e/investigation.spec.ts) · [콘텐츠 검사 결과](content_validation_py.json) · [정적 경로 결과](route_validation.json) · [글꼴 검사 결과](glyph_report.json)
+
+## 모바일 추가 검증 · I24, T17
+
+| 재현한 문제 | 수정 내용과 확인 결과 |
+| --- | --- |
+| 세로 회전 뒤 안내와 본편이 동시에 나타났다. | 터치 기기의 세로 화면에서 본편을 잠근다. 가로로 되돌리면 대사, 열어 둔 창, 키보드 초점을 유지한다. 뒤차 단독 체험은 세로 입력을 계속 지원한다. |
+| Safari의 카메라 영역이 시작 메뉴와 겹쳤다. | 주소창 높이와 화면 가장자리의 안전 영역을 반영했다. 상단 메뉴와 조사 본문을 분리하고, 낮은 화면에서 제출 버튼이 제동 그래프나 심리 카드를 가리지 않게 했다. |
+| 복원판 아래쪽 블록이 가려지고 Safari에서 처음 창을 열면 설명과 판이 겹쳤다. | 844×320에서 좌우 59px, 아래 21px을 비워 검사했다. 기본 크기에서 블록 25개와 힌트를 함께 표시하고 판 오른쪽의 기록을 따로 스크롤한다. 블록은 한 변을 최소 44px로 유지한다. |
+| 기존 글자 150%에서 박도윤 면담의 긴 질문이 ‘자료를 인계받고 조사 계속’ 버튼을 가로막았다. | WebKit에서 질문 행의 높이가 44px로 줄어드는 현상을 재현했다. 각 행에 필요한 높이를 확보했다. 복원 직후 해당 질문에 답하고 자료를 넘겨받아 제동 경로 조사로 진입하는 시험을 추가했다. |
+| 설정에서 음량 항목이 붙어 보였고 자동 진행이 동작하지 않았다. | 설정 스타일을 연결하고 대사 자동 진행은 기본 꺼짐으로 유지했다. 켠 경우에도 화면 회전 안내, 메뉴, 숨은 탭, 긴 대사의 남은 부분을 읽는 중에는 기다린다. 조사, 선택지, 장면 이동 버튼은 직접 누른다. Chromium과 WebKit에서 회전과 메뉴, 선택지 대기를 확인했다. |
+
+**iOS 시뮬레이터** · iPhone 16, iOS 18.6의 Safari에서 수정 전 대표 주소의 세로 안내와 카메라 영역 문제를 확인했다. 로컬 수정본에서 양쪽 가로 방향과 세로 복귀, 메뉴 유지, 뒤차 단독 체험의 두 영상 대조를 확인했다. 첫 블록을 밀어 맞추고 창을 닫은 뒤 1/3에서 다시 열었다. 나머지 두 항목을 힌트와 탭으로 복원해 윤해린에게 제시하고 답변을 확인했다. 공개본 교체 뒤에는 기존 게임 탭을 닫고 같은 주소를 다시 열었다. 교체 전 자동 저장을 불러와 대사를 한 줄 넘겼고, 새로고침 후 두 번째 대사에서 이어졌다.
+
+**WebKit 자동 입력** · 최종 빌드를 844×320에서 기본과 기존 150% 설정으로 각각 완주했다. 오디오 초기화를 거부한 환경에서 43개 장면, 20개 퍼즐, 선택 복원 3건과 추가 문답 5건을 확인했다. 확대 상태에서는 긴 설명을 스크롤해야 한다. 화면 자료 20장은 로컬 `reports/screenshots/ep01-a0a9acd/`에 보관한다.
+
+[회전·안전 영역·블록 검사](../web/tests/e2e/mobile-landscape.spec.ts) · [확대 면담과 저장 복구](../web/tests/e2e/investigation.spec.ts) · [자동 진행 설정](../web/tests/e2e/title.spec.ts)
 
 ## 실제 플레이 관찰과 복구
 
