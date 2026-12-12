@@ -39,11 +39,17 @@ async function solvePuzzle(page: Page, puzzle: PuzzleDefinitionDto): Promise<voi
       for (const region of puzzle.regions) {
         await activate(page, root.locator(`[data-region-id="${region.regionId}"]`))
       }
+      await activate(page, root.getByRole('button', { name: /영상 시각 겹치기/ }))
       break
     case 'statement_refutation':
       await activate(page, root.locator(`[data-statement-id="${puzzle.targetStatementId}"]`))
-      await activate(page, root.locator('[data-action="open-evidence-picker"]'))
-      await chooseEvidence(page, firstEvidenceSet(puzzle.sufficientEvidenceSets))
+      if (puzzle.id === 'p02' || puzzle.id === 'p12') {
+        await activate(page, root.getByRole('button', { name: puzzle.id === 'p02' ? '경고음' : '후속 기록' }))
+        await activate(page, root.locator('[data-observe]'))
+      } else {
+        await activate(page, root.locator('[data-action="open-evidence-picker"]'))
+        await chooseEvidence(page, firstEvidenceSet(puzzle.sufficientEvidenceSets))
+      }
       if (puzzle.correctChoiceIds[0]) {
         await activate(page, root.locator(`[data-choice-id="${puzzle.correctChoiceIds[0]}"]`))
       }
@@ -219,6 +225,10 @@ async function completeWithKeyboard(page: Page, textSize: '100' | '150') {
       continue
     }
 
+    if (sceneId === 's540' && await shell.getAttribute('data-phase') === 'read_check') {
+      await activate(page, page.getByRole('button', { name: '초안 보기' }))
+      continue
+    }
     const transition = page.locator('[data-action="continue-scene"]')
     if ((await transition.count()) > 0) {
       if (!(await transition.isEnabled())) {

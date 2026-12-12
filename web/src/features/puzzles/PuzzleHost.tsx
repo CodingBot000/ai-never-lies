@@ -8,7 +8,7 @@ import { overlaysForEvidence, regionLabel } from '../../shared/assets/evidenceOv
 import { investigationOverlays } from '../../shared/assets/evidenceOverlays'
 import { Modal } from '../../shared/components/Modal'
 import { question } from '../investigation/questions'
-import { Sources } from '../investigation/SceneInvestigation'
+import { SignalOverlay, Sources } from '../investigation/SceneInvestigation'
 import { BrakeTimeline, TrialDistance } from './BrakeInvestigation'
 import { CompareRecords, ExposureTable } from './CompareRecords'
 import { HearingReview } from './HearingReview'
@@ -121,7 +121,9 @@ function HotspotWidget({ api, puzzle, feedback }: WidgetProps) {
             </li>
           ))}
         </ul>
-        {message ? <p className="anl-feedback">{message}</p> : null}
+        {regions.length > 0 && regions.every((region) => visited.includes(region.regionId))
+          ? <SignalOverlay api={api} state={session.state} />
+          : message && <p className="anl-feedback">{message}</p>}
         <HubReturnButton api={api} />
       </div>
     </div>
@@ -207,6 +209,13 @@ function StatementWidget({ api, puzzle, index, feedback, onTransient }: WidgetPr
           onClose={() => setPicker(false)}
           onConfirm={(ids) => {
             run('SelectEvidence', { ids })
+            const mark = index.scene(puzzle.sceneId)?.requiredObservation
+            if (mark && !session.state.getBranchValue(puzzle.sceneId + '_' + mark) &&
+                ids.includes(mark === 'warning' ? 'ev05' : 'ev23')) {
+              run('SelectComparisonWindow', { targetId: '1' })
+              feedback(mark === 'warning' ? '경고 화면을 직접 짚어 주세요.' : '후속 승인을 확인하고 해당 줄을 눌러 주세요.')
+              requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-observe]')?.focus())
+            }
             setPicker(false)
           }}
         />

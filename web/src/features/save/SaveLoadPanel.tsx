@@ -31,10 +31,12 @@ export function SaveLoadPanel({ api, onClose, onMessage }: SaveLoadPanelProps) {
     if (session.saves.exists(slot) && !window.confirm(index.ui('ui.overwrite_confirm'))) return
     const ok = session.saveManual(slot)
     setOutcome(null)
+    api.refresh()
     onMessage(ok ? index.ui('ui.auto_save_done') : index.ui('ui.save_failed'))
   }
 
   const load = (slot: string): void => {
+    setSelected(slot)
     const result = session.loadGame(slot)
     setOutcome(result.outcome)
     if (result.loaded) {

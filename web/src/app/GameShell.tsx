@@ -75,6 +75,13 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
 
   useEffect(() => {
     setFeedback('')
+    setTransient([])
+    setLog([])
+    setGoalOpen(false)
+  }, [state])
+
+  useEffect(() => {
+    setFeedback('')
   }, [state?.currentSceneId])
 
   const pushTransient = useCallback((lines: PressLineDto[]) => {
@@ -131,7 +138,6 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
   const newGame = (): void => {
     if (session.saves.exists('autosave') && !window.confirm(index.ui('ui.new_game_confirm'))) return
     session.newGame()
-    session.autoSave()
     setTransient([])
     setLog([])
     setFeedback('')
@@ -171,7 +177,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
           archiveEnabled={!!completedSave}
         />
       ) : (
-        <div className="anl-stage">
+        <div className="anl-stage" key={session.loadRevision}>
           {backgroundUrl ? <img className="anl-stage__bg" src={backgroundUrl} alt="" /> : null}
           {scene?.id === 's010' && backgroundAsset === 'cg_emergency_before' ? (
             <div className="anl-stage-record-warning" role="status" aria-label="차내 경고 표시">
@@ -263,7 +269,12 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
         </div>
       ) : null}
 
-      {lastSaveMessage ? (
+      {session.saveWarning && !modal && !feedback ? (
+        <div className="anl-toast" role="alert">{session.saveWarning}
+          <button type="button" className="anl-button" onClick={() => setModal('saves')}>저장 슬롯</button>
+        </div>
+      ) : null}
+      {lastSaveMessage && !feedback && !session.saveWarning ? (
         <div className="anl-toast anl-toast--save" role="status" aria-live="polite">
           {lastSaveMessage}
         </div>
@@ -397,7 +408,7 @@ function TransitionPanel({ api, feedback, openModal, notice }: ScreenProps & { n
               }
             }}
           >
-            {parent && transition.target === parent ? index.ui('ui.return_to_hub') :
+            {parent && (!available || transition.target === parent) ? index.ui('ui.return_to_hub') :
               scene.id === 's410' ? '승인 기록으로 이동' : scene.id === 's170' ? '제동 경로 추적하기' : index.ui('ui.continue_scene')}
           </button>
           {blocked ? (

@@ -52,8 +52,14 @@ export function planTestAssist(index: ContentIndex, state: GameState): AssistPla
         command.targetId = region.regionId
         plan.commands.push(command)
       }
+      plan.commands.push({ ...make(CommandKinds.MarkObservation), targetId: 'signal', numeric: 17 })
       break
     case PuzzleTypes.StatementRefutation: {
+      const required = index.scene(puzzle.sceneId)?.requiredObservation
+      if (required) {
+        plan.commands.push({ ...make(CommandKinds.MarkObservation), targetId: required,
+          value: required === 'warning' ? 'warning_display' : 'conditional_approval' })
+      }
       const statement = make(CommandKinds.SelectStatement)
       statement.targetId = puzzle.targetStatementId
       plan.commands.push(statement)

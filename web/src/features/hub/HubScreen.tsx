@@ -93,7 +93,8 @@ export function HubScreen({ api, feedback }: ScreenProps) {
                     {isOptional ? <em className="anl-tag anl-tag--optional">{index.ui('ui.hub_optional')}</em> : null}
                     {visited && !completed ? <em className="anl-tag">{index.ui('ui.hub_visit')}</em> : null}
                   </span>
-                  <span className="anl-hub__card-note">{(completed && !followUp ? findings[id] : question(id, state)) ||
+                  <span className="anl-hub__card-note">{(id === 's540' && visited && !completed ? '초안 대조 남음' :
+                    completed && !followUp ? findings[id] : question(id, state)) ||
                     (thumbEntry ? screenTypeLabel(child.screenType) : '')}</span>
                 </span>
               </button>

@@ -65,6 +65,7 @@ export class HintService {
       case Phases.ReadCheck: {
         context.sceneTip = '증거책에서 아직 읽지 않은 필수 자료를 열어 보세요.'
         const current = this.index.scene(state.currentSceneId)
+        if (current?.requiredObservation === 'revision') context.sceneTip = '가림막을 밀거나 초안 보기를 눌러 발표문의 차이를 찾으세요.'
         if (current?.requiredReadEvidenceIds) {
           for (const evidenceId of current.requiredReadEvidenceIds) {
             if (!state.hasRead(evidenceId)) {

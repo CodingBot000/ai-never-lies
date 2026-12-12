@@ -21,6 +21,7 @@ export const CommandKinds = {
   MarkObservation: 'MarkObservation',
   RunCounterfactualCase: 'RunCounterfactualCase',
   SubmitPuzzle: 'SubmitPuzzle',
+  SetReviewMode: 'SetReviewMode',
   ImportInvestigation: 'ImportInvestigation',
   SelectChoice: 'SelectChoice',
   ChooseBranch: 'ChooseBranch',

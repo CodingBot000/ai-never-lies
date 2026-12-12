@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { GameSession } from '../../src/app/gameSession'
+import { Phases } from '../../src/core/state/gameState'
+import { hearingIssues, evaluatePuzzle } from '../../src/core/puzzles/puzzleEvaluator'
+import { SaveService, saveKeyFor } from '../../src/shared/save/saveService'
+import { advanceUntilChoiceOrInteraction, ensureInteraction, expectAccepted, finishScene, loadTestContent, solvePuzzle, solveSceneTo } from '../helpers/testContent'
+
+const index = loadTestContent()
+const key = saveKeyFor('autosave')
+const create = () => new GameSession(index, new SaveService(index.episode.contentVersion, ''), index.episode.contentVersion, '')
+function start(id: string) {
+  const session = create()
+  session.newGame()
+  ensureInteraction(session.dispatcher, session.state, id)
+  return session
+}
+
+afterEach(() => localStorage.clear())
+
+describe('저장 복귀', () => {
+  it('정렬과 핀을 즉시 보관하고 같은 핀을 다시 눌러도 백업을 바꾸지 않는다', () => {
+    const session = start('p05')
+    for (const [slot, value] of [['offset', '0'], ['pin_strong_apply', 'strong_apply'], ['pin_weak_apply', 'weak_apply']] as const) {
+      session.execute('PlaceCard', { slot, value })
+      const saved = localStorage.getItem(key)
+      const original = session.state.getDraft('p05', false)
+      session.execute('PlaceCard', { slot, value })
+      expect(localStorage.getItem(key)).toEqual(saved)
+      expect(session.loadGame('autosave').loaded).toBe(true)
+      expect(session.state.currentSceneId).toBe('s160')
+      expect(session.state.getDraft('p05', false)).toEqual(original)
+    }
+    expect(session.execute('SubmitPuzzle').status).toBe('Solved')
+  })
+
+  it('다른 탭이 진행하면 현재 자동 저장을 덮지 않고 수동 저장을 허용한다', () => {
+    const first = create()
+    first.newGame()
+    const other = create()
+    expect(other.loadGame('autosave').loaded).toBe(true)
+    first.execute('AdvanceDialogue')
+    const latest = localStorage.getItem(key)
+    other.execute('AdvanceDialogue')
+    expect(other.saveWarning).toContain('다른 탭')
+    expect(localStorage.getItem(key)).toBe(latest)
+    expect(other.saveManual('slot_01')).toBe(true)
+  })
+
+  it('손상된 본체로 정상 백업을 덮지 않는다', () => {
+    const session = create()
+    session.newGame()
+    session.execute('AdvanceDialogue')
+    const backup = localStorage.getItem(key + '.bak')
+    expect(backup).toBeTruthy()
+    localStorage.setItem(key, 'corrupt')
+    expect(session.loadGame('autosave').loaded).toBe(true)
+    expect(session.saveWarning).toContain('백업')
+    session.execute('AdvanceDialogue')
+    expect(localStorage.getItem(key + '.bak')).toBe(backup)
+  })
+})
+
+describe('필수 관찰', () => {
+  it('현장 세 지점 조사만으로는 완료되지 않는다', () => {
+    const session = start('p01')
+    for (const region of index.puzzle('p01')!.regions) session.execute('InspectRegion', { targetId: region.regionId })
+    expect(session.state.isPuzzleSolved('p01')).toBe(false)
+    expect(session.execute('MarkObservation', { targetId: 'signal', numeric: 6 }).status).toBe('Rejected')
+    session.execute('ReturnToHub')
+    expect(session.state.isSceneCompleted('s110')).toBe(false)
+    session.execute('EnterScene', { targetId: 's110' })
+    expect(session.execute('MarkObservation', { targetId: 'signal', numeric: 17 }).status).toBe('Solved')
+  })
+
+  it.each([['p02', 'warning', 'warning_display', 'ev05'], ['p12', 'approval', 'conditional_approval', 'ev23']])(
+    '%s 자료 제목만 붙이면 거절하고, 관찰 후 자료를 떼도 관찰은 남는다', (id, targetId, value, evidence) => {
+      const session = start(id)
+      const puzzle = index.puzzle(id)!
+      session.execute('SelectStatement', { targetId: puzzle.targetStatementId })
+      session.execute('SelectEvidence', { ids: [evidence] })
+      for (const choice of puzzle.correctChoiceIds) session.execute('SelectChoice', { targetId: choice })
+      expect(session.execute('PresentEvidence').status).toBe('Rejected')
+      expectAccepted(session.execute('MarkObservation', { targetId, value }))
+      session.execute('SelectEvidence', { ids: [] })
+      session.loadGame('autosave')
+      expect(session.execute('PresentEvidence').status).not.toBe('Solved')
+      session.execute('SelectEvidence', { ids: [evidence] })
+      expect(session.execute('PresentEvidence').status).toBe('Solved')
+    })
+
+  it('발표문 원문 열람만으로는 초안 대조를 대신할 수 없다', () => {
+    const session = create()
+    session.newGame()
+    solveSceneTo(session.dispatcher, session.state, 's540')
+    advanceUntilChoiceOrInteraction(session.dispatcher, session.state)
+    session.execute('OpenEvidence', { targetId: 'ev36' })
+    expect(session.execute('ContinueScene').status).toBe('Rejected')
+    session.execute('ReturnToHub')
+    expect(session.state.isSceneCompleted('s540')).toBe(false)
+    session.execute('EnterScene', { targetId: 's540' })
+    expect(session.state.phase).toBe(Phases.ReadCheck)
+    session.execute('MarkObservation', { targetId: 'revision', value: 'draft' })
+    session.execute('ContinueScene')
+    expect(session.state.isSceneCompleted('s540')).toBe(true)
+  })
+
+  it.each([['s210','ev10','ev11','p06'], ['s230','ev15','ev17','p08']])(
+    '%s 제시한 기록 먼저, 나머지 자료는 퍼즐 시작 때 인계한다', (scene, first, later, puzzle) => {
+      const session = create()
+      session.newGame()
+      solveSceneTo(session.dispatcher, session.state, 's200')
+      finishScene(session.dispatcher, session.state)
+      session.execute('EnterScene', {targetId:'s220'})
+      solvePuzzle(session.dispatcher, session.state, 'p07')
+      finishScene(session.dispatcher, session.state)
+      session.execute('ContinueScene')
+      session.execute('EnterScene', {targetId: scene})
+      advanceUntilChoiceOrInteraction(session.dispatcher, session.state)
+      expect(session.state.owns(first)).toBe(false)
+      expectAccepted(session.execute('ChooseBranch', {targetId:'b_' + scene + '_crosscheck'}))
+      expect(session.state.owns(first)).toBe(true)
+      expect(session.state.owns(later)).toBe(false)
+      ensureInteraction(session.dispatcher, session.state, puzzle)
+      expect(session.state.owns(later)).toBe(true)
+    })
+})
+
+describe.each(['p17','p20'])('심리 초안 %s', (id) => {
+  it('완성 후 각 항목과 근거를 하나씩 제거하면 그 위치만 지목한다', () => {
+    const session = start(id)
+    solvePuzzle(session.dispatcher, session.state, id)
+    const puzzle = index.puzzle(id)!
+    const full = session.state.getDraft(id, false)!
+    expect(hearingIssues(puzzle, full)).toEqual([])
+    for (const field of ['edges', 'edgeProofs', 'reportPlacements', 'reportEvidence'] as const) {
+      for (let i = 0; i < full[field].length; i++) {
+        const draft = structuredClone(full)
+        draft[field].splice(i, 1)
+        const issues = hearingIssues(puzzle, draft)
+        expect(issues).toHaveLength(1)
+        expect(issues[0]?.problem).toBe(field === 'edges' || field === 'reportPlacements' ? 'missing' : 'proof')
+        expect(evaluatePuzzle(puzzle, draft, session.state, index).status).not.toBe('Solved')
+      }
+    }
+  })
+  it('쟁점별 보기와 직접 편집에서 삭제한 자료를 다시 가져오지 않는다', () => {
+    const session = start(id)
+    session.execute('ImportInvestigation', { value: 'prepare' })
+    session.execute('SetReviewMode', { value: 'manual' })
+    const draft = session.state.getDraft(id, false)!
+    if (id === 'p17') {
+      const edge = draft.edges[0]!
+      session.execute('RemoveEdge', {ids:[edge.from,edge.to]})
+      expect(draft.edgeProofs.some((proof)=>proof.from===edge.from && proof.to===edge.to)).toBe(false)
+    } else {
+      const item = draft.reportPlacements[0]!
+      session.execute('RemoveCard', {slot:item.section,value:item.item})
+    }
+    session.loadGame('autosave')
+    session.execute('ImportInvestigation', { value: 'prepare' })
+    expect(session.state.getDraft(id, false)).toEqual(draft)
+  })
+})

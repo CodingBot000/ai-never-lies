@@ -1,8 +1,9 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode } from 'react'
 import type { GameSessionApi } from '../../app/useGameSession'
 import type { ContentIndex } from '../../core/content/contentIndex'
 import type { PuzzleDefinitionDto, PuzzleDraftDto } from '../../core/content/dto'
 import { itemLabel } from '../../shared/i18n/reportLabels'
+import { hearingIssues, type HearingIssue } from '../../core/puzzles/puzzleEvaluator'
 import { question } from '../investigation/questions'
 import { Sources } from '../investigation/SceneInvestigation'
 
@@ -129,30 +130,82 @@ function ReportDraft({ api, draft, index, feedback }: ReviewProps) {
 export function HearingReview({ api, index, puzzle, feedback, children }: Omit<ReviewProps, 'draft'> & { children: ReactNode }) {
   const draft = api.session?.state.getDraft(puzzle.id, false)
   const graph = puzzle.id === 'p17'
-  const [manual, setManual] = useState(() => !!draft && !draft.guidedReview && (
+  const previousWork = !!draft && !draft.guidedReview && (
     draft.edges.length > 0 || draft.reportPlacements.length > 0 || draft.reportEvidence.length > 0
-  ))
+  )
+  const manual = draft?.manualReview ?? previousWork
   const run = api.run
   useLayoutEffect(() => {
-    if (!manual && draft && !draft.investigationImported) run('ImportInvestigation', { value: 'prepare' })
-  }, [manual, draft, run])
+    if (!manual && draft && !previousWork && !draft.investigationImported) run('ImportInvestigation', { value: 'prepare' })
+  }, [manual, draft, run, previousWork])
   if (!draft || !api.session) return null
   const toggle = <button type="button" className="anl-button" onClick={() => {
-    setManual(!manual)
+    run('SetReviewMode', { value: manual ? 'guided' : 'manual' })
     feedback('')
   }}>{manual ? '쟁점별로 보기' : '직접 편집'}</button>
-  if (manual || !draft.guidedReview) return <>{children}{manual && draft.guidedReview && <div className="hearing-return">{toggle}</div>}</>
+  if (manual || (draft.manualReview === undefined && !draft.guidedReview)) {
+    return <>{children}<div className="hearing-return">{toggle}</div></>
+  }
+  const issues = hearingIssues(puzzle, draft)
+  const repair = issues.find((issue) => {
+    if (issue.problem !== 'missing') return true
+    if ('edge' in issue) return issue.edge.kind === 'signal' || !joins.some((join) => join.to === issue.edge.to)
+    return issue.section !== 'limit' && issue.section !== 'postIncident'
+  })
   const props = { api, index, puzzle, draft, feedback }
   return <section className="anl-puzzle hearing-review" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
     <header className="anl-puzzle__header"><h1>{question(puzzle.sceneId, api.session.state)}</h1>{toggle}</header>
     <div className="hearing-columns">
-      {graph ? <Connections {...props} /> : <ReportDraft {...props} />}
+      {repair ? <Repair {...props} issue={repair} /> : graph ? <Connections {...props} /> : <ReportDraft {...props} />}
     </div>
     <button type="button" className="anl-button anl-button--primary" data-action="submit-puzzle" onClick={() => {
       const result = run('SubmitPuzzle')
       if (result && result.status !== 'Solved') {
-        feedback((graph ? '남은 연결과 근거를 확인하세요.' : '남은 구역과 근거를 확인하세요.') + ' 직접 편집에서 개별 항목을 수정할 수 있어요.')
+        feedback(result.message)
       }
     }}>{graph ? '인과관계 제시' : '보고서 제출'}</button>
   </section>
+}
+
+function Repair({ issue, api, puzzle, index, feedback, draft }: ReviewProps & { issue: HearingIssue }) {
+  const state = api.session!.state
+  const edge = 'edge' in issue ? issue.edge : null
+  const entry = 'item' in issue ? issue : null
+  const node = (id: string) => index.graphNodes().find((item) => item.id === id)?.label
+  const label = edge ? node(edge.from) + ' → ' + node(edge.to) : itemLabel(entry!.item)
+  const extra = issue.problem === 'extra'
+  const requirement = edge ?
+    puzzle.edgeProofRequirements.find((rule) => rule.from === edge.from && rule.to === edge.to) :
+    puzzle.reportProofRequirements.find((rule) => rule.item === entry?.item)
+  const ids = requirement?.sufficientEvidenceSets.find((set) => set.requiredIds.every((id) => state.owns(id)))?.requiredIds ?? []
+  const action = extra ? '이 항목 빼기' : issue.problem === 'proof' ? '이 근거로 고치기' :
+    edge ? (edge.kind === 'signal' ? '요청 신호선으로 연결' : '원인과 결과 연결') : sections[entry!.section] + '에 놓기'
+  function correct() {
+    let result
+    if (edge) {
+      result = api.run(extra ? 'RemoveEdge' : 'ConnectNodes', {
+        ids: [edge.from, edge.to], targetId: edge.kind, value: 'notebook',
+      })
+    } else if (entry) {
+      result = issue.problem === 'proof' ? api.run('SelectEvidence', { targetId: entry.item, ids }) :
+        api.run(extra ? 'RemoveCard' : 'PlaceCard', { slot: entry.section, value: entry.item })
+    }
+    feedback(result?.status === 'Rejected' ? result.message : '')
+  }
+  return <>
+    <section className="case-paper">
+      <strong>{edge ? '인과판 · ' + draft.edges.length + ' / 8' : '보고서 · ' + draft.reportPlacements.length + ' / 9'}</strong>
+      <h2>{label}</h2>
+      <p>{extra ? '이 항목은 조사 결과로 입증할 수 없습니다.' :
+        issue.problem === 'kind' ? '명령을 전달한 신호와 사고에 기여한 원인을 구별하세요.' :
+        issue.problem === 'section' ? '이 문장이 들어갈 구역을 다시 확인하세요.' :
+        issue.problem === 'proof' ? '이 항목을 뒷받침할 근거를 다시 확인하세요.' : '이 부분이 비어 있습니다.'}</p>
+    </section>
+    <section className="case-paper" aria-live="polite">
+      {!extra && <Sources state={state} index={index} ids={ids} />}
+      <button type="button" className="anl-button anl-button--primary" data-action="repair-review" onClick={correct}>
+        {action}
+      </button>
+    </section>
+  </>
 }

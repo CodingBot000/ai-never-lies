@@ -39,14 +39,23 @@ const comparisons: Record<string, { prompt: string; parts: [string, string, stri
 }
 
 export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: PuzzleDefinitionDto }) {
-  const [frame, setFrame] = useState(0)
   const { session, index, run } = api
   if (!session || !index) return null
   const state = session.state
-  const selected = state.getDraft(puzzle.id, false)?.selectedEvidenceIds ?? []
+  const draft = state.getDraft(puzzle.id, false)
+  const selected = draft?.selectedEvidenceIds ?? []
+  const frame = Number(draft?.comparisonWindowId || 0)
+  const setFrame = (value: number) => run('SelectComparisonWindow', { targetId: String(value) })
+  const mark = index.scene(puzzle.sceneId)?.requiredObservation
+  const confirmed = mark && state.getBranchValue(puzzle.sceneId + '_' + mark)
+  const full = (id: string) => selected.length >= 3 && !selected.includes(id)
   const comparison = comparisons[puzzle.id]
   function attach(id: string) {
-    if (!selected.includes(id) && selected.length === 3) return
+    if (full(id)) return
+    if (mark && !confirmed) {
+      run('MarkObservation', { targetId: mark, value: mark === 'warning' ? 'warning_display' : 'conditional_approval' })
+      return
+    }
     run('SelectEvidence', { ids: selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id] })
   }
   if (puzzle.id === 'p02' && state.owns('ev05')) {
@@ -65,9 +74,11 @@ export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: P
           <button className="anl-candidate" type="button" key={title} aria-pressed={position === frame}
             onClick={() => setFrame(position)}>{title}</button>)}
       </div>
-      {warning ? <button className="anl-button" type="button" onClick={() => attach('ev05')}>
-        {selected.includes('ev05') ? '경고 화면 떼기' : '경고 화면을 진술에 붙이기'}</button> :
+      {warning ? <button className="anl-button" data-observe="warning" type="button" disabled={full('ev05')} onClick={() => attach('ev05')}>
+        {confirmed && selected.includes('ev05') ? '경고 화면 떼기' : '경고 화면을 진술에 붙이기'}</button> :
         <p>{frame === 0 ? '“목적지까지 약 8분 남았습니다.”' : '화면이 어두워진다.'}</p>}
+      {full('ev05') && <p>먼저 증거 선택에서 한 항목을 떼세요.</p>}
+      {confirmed && <p className="case-observation">표시한 순간 · 충돌 1.79초 전 경고</p>}
     </section>
   }
   if (!comparison) return null
@@ -78,13 +89,21 @@ export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: P
     <strong>{comparison.prompt}</strong>
     {review && <input type="range" min={0} max={2} aria-label="승인 이력" value={frame}
       onChange={(event) => setFrame(event.currentTarget.valueAsNumber)} />}
+    {review && <div className="case-controls">
+      {parts.map(([, label], position) => <button type="button" className="anl-candidate" key={label}
+        aria-pressed={frame === position} onClick={() => setFrame(position)}>{label}</button>)}
+    </div>}
     {parts.map(([id, label, detail], position) => {
       if (review && position !== frame) return null
+      if (review && position === 0) return <p key={label}>{detail} · 뒤에 답글이 있습니다.</p>
       return <button key={label} type="button" className="anl-candidate" data-source={id}
-        aria-pressed={selected.includes(id)} disabled={selected.length === 3 && !selected.includes(id)}
+        data-observe={review ? 'approval' : undefined}
+        aria-pressed={selected.includes(id) && (!review || !!confirmed)} disabled={full(id)}
         onClick={() => attach(id)}>
         <strong>{label}</strong><span>{detail}</span>
-        <small>{selected.includes(id) ? '붙인 자료 · 다시 눌러 떼기' : '근거로 붙이기'}</small>
+        {review && <span>{parts[position === 1 ? 2 : 1]?.[2]}</span>}
+        <small>{review && !confirmed ? '후속 승인 확인하고 붙이기' :
+          selected.includes(id) ? '붙인 자료 · 다시 눌러 떼기' : '근거로 붙이기'}</small>
       </button>
     })}
     {paired && selected.includes('ev25') && selected.includes('ev18') &&

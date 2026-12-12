@@ -55,11 +55,11 @@ export function FollowLeads({ api, state, index }: Props) {
   </>
 }
 
-function SignalOverlay({ api, state }: Props) {
+export function SignalOverlay({ api, state }: Pick<Props, 'api' | 'state'>) {
   const [second, setSecond] = useState(state.getBranchValue('s110_signal') ? 17 : 6)
   const mark = (value: number) => {
     setSecond(value)
-    if (value === 17 && !state.getBranchValue('s110_signal')) api.run('MarkObservation', { targetId: 'signal' })
+    if (value === 17 && !state.getBranchValue('s110_signal')) api.run('MarkObservation', { targetId: 'signal', numeric: value })
   }
   return <section className="case-paper">
     <p>{state.getBranchValue('s010_umbrella') ? '귀갓길에 본 검은 우산이다. ' : ''}충돌 핀을 23시 42분 17초에 맞춰 보세요.</p>
@@ -78,8 +78,8 @@ export function RevisionOverlay({ api, state }: Pick<Props, 'api' | 'state'>) {
   function reveal(value: number) {
     setAmount(value)
     if (value >= 70 && !state.getBranchValue('s540_revision')) {
-      api.run('MarkObservation', { targetId: 'revision' })
-      api.run('OpenEvidence', { targetId: 'ev36' })
+      const result = api.run('MarkObservation', { targetId: 'revision', value: 'draft' })
+      if (result?.status === 'Accepted') api.run('ContinueScene')
     }
   }
   return <section className="case-paper">
@@ -124,7 +124,9 @@ export function SceneInvestigation(props: Props) {
         {id === 's020' ? '41%는 사고 당시의 값일까? 발표표의 생성 시각은 다음 날이다.' : '서지원은 중지·복귀 권고를 확인하고 운영 유지를 결정했다. 두 문서를 심리 자료로 묶었다.'}
       </p>}
     </section>}
-    {id === 's110' && <SignalOverlay {...props} />}
+    {id === 's110' && <p className="case-observation">{state.getBranchValue('s110_signal')
+      ? '신호 기록과 충돌 핀 일치 · 23:42:17.221은 보행 허용 구간입니다.'
+      : '기존 조사 기록 · 전방 영상과 보행 신호 확보'}</p>}
     {id === 's540' && <RevisionOverlay api={api} state={state} />}
     {id === 's460' && <div className="case-controls">
       {['gate_restored', 'dispatch_blocked'].map((trial) =>

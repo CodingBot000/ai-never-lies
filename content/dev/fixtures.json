@@ -59,8 +59,16 @@
           "value": "asked"
         },
         {
+          "key": "s110_signal",
+          "value": "marked"
+        },
+        {
           "key": "s120_health",
           "value": "read"
+        },
+        {
+          "key": "s120_warning",
+          "value": "marked"
         },
         {
           "key": "s130_origin_request",
@@ -193,7 +201,8 @@
         "b_s120_health",
         "b_s130_origin",
         "b_s210_safety",
-        "b_s230_blame",
+        "b_s220_trace",
+        "b_s230_crosscheck",
         "b_s240_request"
       ],
       "branchValues": [
@@ -202,8 +211,16 @@
           "value": "asked"
         },
         {
+          "key": "s110_signal",
+          "value": "marked"
+        },
+        {
           "key": "s120_health",
           "value": "read"
+        },
+        {
+          "key": "s120_warning",
+          "value": "marked"
         },
         {
           "key": "s130_origin_request",
@@ -211,10 +228,6 @@
         },
         {
           "key": "s210_safety_claim",
-          "value": "recorded"
-        },
-        {
-          "key": "s230_premature_blame",
           "value": "recorded"
         },
         {
@@ -420,8 +433,10 @@
         "b_s120_health",
         "b_s130_origin",
         "b_s210_safety",
-        "b_s230_blame",
+        "b_s220_trace",
+        "b_s230_crosscheck",
         "b_s240_request",
+        "b_s330_murder",
         "b_s340_continue"
       ],
       "branchValues": [
@@ -430,8 +445,16 @@
           "value": "asked"
         },
         {
+          "key": "s110_signal",
+          "value": "marked"
+        },
+        {
           "key": "s120_health",
           "value": "read"
+        },
+        {
+          "key": "s120_warning",
+          "value": "marked"
         },
         {
           "key": "s130_origin_request",
@@ -442,16 +465,20 @@
           "value": "recorded"
         },
         {
-          "key": "s230_premature_blame",
-          "value": "recorded"
-        },
-        {
           "key": "s240_request",
           "value": "done"
         },
         {
+          "key": "s330_murder_attempt",
+          "value": "rejected"
+        },
+        {
           "key": "s340_choice",
           "value": "continue"
+        },
+        {
+          "key": "s411_approval",
+          "value": "marked"
         }
       ],
       "hintUsage": [],
@@ -712,8 +739,10 @@
         "b_s120_health",
         "b_s130_origin",
         "b_s210_safety",
-        "b_s230_blame",
+        "b_s220_trace",
+        "b_s230_crosscheck",
         "b_s240_request",
+        "b_s330_murder",
         "b_s340_continue",
         "b_s440_request",
         "b_s550_skip_optional"
@@ -724,8 +753,16 @@
           "value": "asked"
         },
         {
+          "key": "s110_signal",
+          "value": "marked"
+        },
+        {
           "key": "s120_health",
           "value": "read"
+        },
+        {
+          "key": "s120_warning",
+          "value": "marked"
         },
         {
           "key": "s130_origin_request",
@@ -736,20 +773,28 @@
           "value": "recorded"
         },
         {
-          "key": "s230_premature_blame",
-          "value": "recorded"
-        },
-        {
           "key": "s240_request",
           "value": "done"
+        },
+        {
+          "key": "s330_murder_attempt",
+          "value": "rejected"
         },
         {
           "key": "s340_choice",
           "value": "continue"
         },
         {
+          "key": "s411_approval",
+          "value": "marked"
+        },
+        {
           "key": "s440_request",
           "value": "done"
+        },
+        {
+          "key": "s540_revision",
+          "value": "marked"
         },
         {
           "key": "skip_optional",
@@ -1049,8 +1094,10 @@
         "b_s120_health",
         "b_s130_origin",
         "b_s210_safety",
-        "b_s230_blame",
+        "b_s220_trace",
+        "b_s230_crosscheck",
         "b_s240_request",
+        "b_s330_murder",
         "b_s340_continue",
         "b_s440_request",
         "b_s530_decline",
@@ -1062,8 +1109,16 @@
           "value": "asked"
         },
         {
+          "key": "s110_signal",
+          "value": "marked"
+        },
+        {
           "key": "s120_health",
           "value": "read"
+        },
+        {
+          "key": "s120_warning",
+          "value": "marked"
         },
         {
           "key": "s130_origin_request",
@@ -1074,16 +1129,20 @@
           "value": "recorded"
         },
         {
-          "key": "s230_premature_blame",
-          "value": "recorded"
-        },
-        {
           "key": "s240_request",
           "value": "done"
         },
         {
+          "key": "s330_murder_attempt",
+          "value": "rejected"
+        },
+        {
           "key": "s340_choice",
           "value": "continue"
+        },
+        {
+          "key": "s411_approval",
+          "value": "marked"
         },
         {
           "key": "s440_request",
@@ -1096,6 +1155,10 @@
         {
           "key": "opt_family_material",
           "value": "false"
+        },
+        {
+          "key": "s540_revision",
+          "value": "marked"
         },
         {
           "key": "skip_optional",
@@ -1408,8 +1471,10 @@
         "b_s120_health",
         "b_s130_origin",
         "b_s210_safety",
-        "b_s230_blame",
+        "b_s220_trace",
+        "b_s230_crosscheck",
         "b_s240_request",
+        "b_s330_murder",
         "b_s340_continue",
         "b_s440_request",
         "b_s530_decline",
@@ -1421,8 +1486,16 @@
           "value": "asked"
         },
         {
+          "key": "s110_signal",
+          "value": "marked"
+        },
+        {
           "key": "s120_health",
           "value": "read"
+        },
+        {
+          "key": "s120_warning",
+          "value": "marked"
         },
         {
           "key": "s130_origin_request",
@@ -1433,16 +1506,20 @@
           "value": "recorded"
         },
         {
-          "key": "s230_premature_blame",
-          "value": "recorded"
-        },
-        {
           "key": "s240_request",
           "value": "done"
         },
         {
+          "key": "s330_murder_attempt",
+          "value": "rejected"
+        },
+        {
           "key": "s340_choice",
           "value": "continue"
+        },
+        {
+          "key": "s411_approval",
+          "value": "marked"
         },
         {
           "key": "s440_request",
@@ -1455,6 +1532,10 @@
         {
           "key": "opt_family_material",
           "value": "false"
+        },
+        {
+          "key": "s540_revision",
+          "value": "marked"
         },
         {
           "key": "skip_optional",

@@ -9,6 +9,7 @@ type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export interface LoadResult {
   outcome: LoadOutcome
   snapshot: ProgressSnapshot | null
+  recovered?: boolean
 }
 
 export const SAVE_KEY_PREFIX = 'anl.ep01.save'
@@ -62,7 +63,15 @@ export class SaveService {
     }
   }
 
-  save(state: GameState | null, slotId: string): boolean {
+  revision(slotId: string): string | null {
+    try {
+      return this.storage?.getItem(saveKeyFor(slotId)) ?? null
+    } catch {
+      return null
+    }
+  }
+
+  save(state: GameState | null, slotId: string, expected?: string | null): boolean {
     if (!state) {
       Diag.error('SaveService.Save: state is null')
       return false
@@ -102,7 +111,11 @@ export class SaveService {
 
       try {
         const existing = this.storage.getItem(key)
-        if (existing !== null) {
+        if (expected !== undefined && existing !== expected) {
+          this.storage.removeItem(tmpKey)
+          return false
+        }
+        if (existing !== null && this.tryLoadText(existing).outcome === 'Ok') {
           this.storage.setItem(bakKey, existing)
         }
         this.storage.setItem(key, envelopeJson)
@@ -125,7 +138,7 @@ export class SaveService {
     if (!this.storage) return { outcome: 'Missing', snapshot: null }
 
     const key = saveKeyFor(slotId)
-    const raw = this.storage.getItem(key)
+    const raw = this.revision(slotId)
     if (raw === null) return { outcome: 'Missing', snapshot: null }
 
     const direct = this.tryLoadText(raw)
@@ -136,7 +149,7 @@ export class SaveService {
       const backup = this.tryLoadText(backupRaw)
       if (backup.outcome === 'Ok') {
         Diag.warn(`SaveService: recovered slot ${slotId} from backup`)
-        return backup
+        return { ...backup, recovered: true }
       }
     }
     return { outcome: 'Corrupt', snapshot: null }
@@ -181,7 +194,7 @@ export class SaveService {
 
   exists(slotId: string): boolean {
     if (!this.storage || !isValidSlotId(slotId)) return false
-    return this.storage.getItem(saveKeyFor(slotId)) !== null
+    return this.revision(slotId) !== null
   }
 
   listSlots(): string[] {
@@ -199,7 +212,7 @@ export class SaveService {
   }
 
   readSlotTimestamp(slotId: string): string {
-    const raw = this.storage?.getItem(saveKeyFor(slotId))
+    const raw = this.revision(slotId)
     if (!raw) return ''
     try {
       const envelope = JSON.parse(raw) as Partial<SaveEnvelopeDto>

@@ -337,6 +337,9 @@ function tryEnterNextRequiredChild(dispatcher: CommandDispatcher, state: GameSta
 
 function openRequiredReads(dispatcher: CommandDispatcher, state: GameState): void {
   const scene = dispatcher.index.scene(state.currentSceneId)
+  if (scene?.requiredObservation === 'revision') {
+    expectAccepted(send(dispatcher, CommandKinds.MarkObservation, { targetId: 'revision', value: 'draft' }))
+  }
   if (!scene || !scene.requiredReadEvidenceIds) return
   for (const evidenceId of scene.requiredReadEvidenceIds) {
     if (state.hasRead(evidenceId)) continue
@@ -359,8 +362,11 @@ export function solveManually(dispatcher: CommandDispatcher, _state: GameState, 
       for (const region of puzzle.regions ?? []) {
         expectAccepted(send(dispatcher, CommandKinds.InspectRegion, { targetId: region.regionId }))
       }
+      expectAccepted(send(dispatcher, CommandKinds.MarkObservation, { targetId: 'signal', numeric: 17 }))
       break
     case 'statement_refutation':
+      if (puzzle.id === 'p02') expectAccepted(send(dispatcher, CommandKinds.MarkObservation, { targetId: 'warning', value: 'warning_display' }))
+      if (puzzle.id === 'p12') expectAccepted(send(dispatcher, CommandKinds.MarkObservation, { targetId: 'approval', value: 'conditional_approval' }))
       expectAccepted(send(dispatcher, CommandKinds.SelectStatement, { targetId: puzzle.targetStatementId }))
       sendFirstEvidence(dispatcher, puzzle.sufficientEvidenceSets, undefined)
       sendFirstChoice(dispatcher, puzzle.correctChoiceIds)

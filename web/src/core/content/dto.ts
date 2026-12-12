@@ -81,6 +81,7 @@ export interface TransitionDto {
 }
 
 export interface SceneDefinitionDto {
+  requiredObservation?: string
   id: string
   act: number
   screenType: string
@@ -349,6 +350,7 @@ export interface PuzzleDraftDto {
   radarFields?: string
   investigationImported?: boolean
   guidedReview?: boolean
+  manualReview?: boolean
   selectedStatementId: string
   selectedEvidenceIds: string[]
   choiceIds: string[]

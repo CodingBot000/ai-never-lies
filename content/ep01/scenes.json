@@ -191,6 +191,7 @@
     },
     {
       "id": "s110",
+      "requiredObservation": "signal",
       "act": 1,
       "screenType": "investigation",
       "backgroundAssetId": "bg_crosswalk_dawn",
@@ -238,6 +239,7 @@
     },
     {
       "id": "s120",
+      "requiredObservation": "warning",
       "act": 1,
       "screenType": "interview",
       "backgroundAssetId": "bg_interview_room",
@@ -637,12 +639,12 @@
       "grants": [
         {
           "evidenceId": "ev10",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         },
         {
           "evidenceId": "ev11",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         }
       ],
@@ -764,17 +766,17 @@
       "grants": [
         {
           "evidenceId": "ev15",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         },
         {
           "evidenceId": "ev16",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         },
         {
           "evidenceId": "ev17",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         }
       ],
@@ -1223,6 +1225,7 @@
     },
     {
       "id": "s411",
+      "requiredObservation": "approval",
       "act": 4,
       "screenType": "hearing",
       "backgroundAssetId": "bg_development_lab",
@@ -1727,6 +1730,7 @@
     },
     {
       "id": "s540",
+      "requiredObservation": "revision",
       "act": 5,
       "screenType": "document_interview",
       "backgroundAssetId": "bg_neovia_meeting",
