@@ -267,11 +267,13 @@
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
   /* 왼쪽 판은 44px 블록 다섯 칸을 유지하고, 오른쪽 기록만 따로 스크롤한다. */
   .anl-modal__dialog:has(.radar-grid) {
+    /* Safari 첫 렌더에서 정사각형의 높이를 열 너비로 다시 계산하지 않도록 명시한다. */
+    --board-size: clamp(250px, 100dvh - max(6px, var(--anl-safe-top)) - max(6px, var(--anl-safe-bottom)) - 18px, 320px);
     display: grid;
-    grid-template-columns: minmax(250px, auto) minmax(0, 1fr);
+    grid-template-columns: var(--board-size) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     column-gap: 12px;
-    height: min(100%, 338px);
+    height: calc(var(--board-size) + 18px);
     padding: 8px;
     overflow-y: auto;
   }
@@ -283,11 +285,9 @@
   .radar-recovery:has(.radar-grid) { display: contents; }
   .radar-grid {
     grid-area: 1 / 1 / 3 / 2;
-    height: 100%;
-    min-height: 250px;
-    width: auto;
+    height: var(--board-size);
+    width: var(--board-size);
     max-width: none;
-    aspect-ratio: 1;
     gap: 4px;
     padding: 6px;
   }

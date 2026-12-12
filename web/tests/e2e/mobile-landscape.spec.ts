@@ -133,6 +133,16 @@ test('뒤차 단독 체험은 세로 터치 화면에서도 회전 없이 시작
   const tiles = page.locator('.radar-block')
   await expect(tiles).toHaveCount(25)
   const hint = page.getByRole('button', { name: '힌트', exact: true })
+  const checkColumns = async (): Promise<void> => {
+    const board = (await page.locator('.radar-grid').boundingBox())!
+    const controls = (await page.locator('.radar-readout').boundingBox())!
+    expect(board.x + board.width).toBeLessThanOrEqual(controls.x)
+  }
+  await checkColumns()
+  await page.setViewportSize({ width: 852, height: 393 })
+  await checkColumns()
+  await page.setViewportSize({ width: 844, height: 320 })
+  await checkColumns()
   for (const item of [tiles.first(), tiles.last(), hint]) {
     await expect(item).toBeInViewport({ ratio: 0.99 })
     const bounds = (await item.boundingBox())!

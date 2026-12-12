@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { isEditableTarget } from '../keyboard/isEditableTarget'
 import './modal.css'
 
 interface ModalProps {
@@ -30,6 +31,9 @@ export function Modal({ title, onClose, children, wide = false }: ModalProps) {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (dialog?.closest('[inert]') || event.isComposing) return
       if (event.key === 'Escape') {
+        const target = event.target
+        const option = target instanceof HTMLInputElement && ['checkbox', 'radio', 'range'].includes(target.type)
+        if (isEditableTarget(target) && !option) return
         event.stopPropagation()
         closeRef.current()
         return
