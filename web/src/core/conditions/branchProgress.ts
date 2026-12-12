@@ -1,6 +1,15 @@
 import type { ContentIndex } from '../content/contentIndex'
 import type { BranchDefinitionDto, SceneDefinitionDto } from '../content/dto'
 import type { GameState } from '../state/gameState'
+import { allConditionsMet } from './conditionEvaluator'
+
+export function canPresentRecord(sceneId: string, state: GameState, index: ContentIndex) {
+  const scene = index.scene(sceneId)
+  return !!scene?.branchGroupIds.some((group) => index.branchGroup(group).some((branch) =>
+    !branch.advances && !state.isTopicVisited(branch.id) &&
+    branch.condition.some(({ kind }) => ['PuzzleSolved', 'TopicVisited', 'EvidenceOwned'].includes(kind)) &&
+    allConditionsMet(branch.condition, state, index)))
+}
 
 export function isRequiredBranchResolved(scene: SceneDefinitionDto, state: GameState, index: ContentIndex): boolean {
   return (scene.advancingGroupIds ?? []).every((groupId) =>

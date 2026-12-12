@@ -5,8 +5,9 @@ import {
   remainingRequiredChildren,
 } from '../conditions/conditionEvaluator'
 import { evaluatePuzzle, PuzzleTypes } from '../puzzles/puzzleEvaluator'
-import { importInvestigation } from '../puzzles/investigationCarryover'
-import { branchResponseLines, isAutomaticFamilyIntroduction, isRequiredBranchResolved } from '../conditions/branchProgress'
+import { importInvestigation, notebookProof } from '../puzzles/investigationCarryover'
+import { RECORDS, refillGrid, swapBlocks } from '../puzzles/radarRecovery'
+import { branchResponseLines, canPresentRecord, isAutomaticFamilyIntroduction, isRequiredBranchResolved } from '../conditions/branchProgress'
 import { GameState, Phases } from '../state/gameState'
 import {
   accept,
@@ -131,6 +132,12 @@ export class CommandDispatcher {
         return this.doGoToScene(command)
       case CommandKinds.EnterScene:
         return this.doEnterScene(command)
+      case CommandKinds.FollowLead:
+        return this.doEnterScene(command, true)
+      case CommandKinds.SwapRadarBlocks:
+        return this.doSwapRadarBlocks(command)
+      case CommandKinds.MarkObservation:
+        return this.markObservation(command)
       default:
         break
     }
@@ -163,13 +170,29 @@ export class CommandDispatcher {
         return this.doRemoveEdge(puzzle, draft, command)
       case CommandKinds.SelectComparisonWindow:
         return this.doSelectWindow(draft, command)
+      case CommandKinds.PredictCase: {
+        const key = command.targetId ?? ''
+        const value = command.value ?? ''
+        if (puzzle.type !== PuzzleTypes.Counterfactual || !puzzle.requiredCaseIds.includes(key)) return reject('unknown_case')
+        if (draft.ranCaseIds.includes(key)) return reject('case_already_ran')
+        if (value && !puzzle.valuePairs.some(pair => pair.value === value)) return reject('invalid_prediction')
+        const previous = draft.values.find(pair => pair.key === key)
+        if (!value) draft.values = draft.values.filter(pair => pair.key !== key)
+        else if (previous) previous.value = value
+        else draft.values.push({ key, value })
+        return accept('prediction_updated')
+      }
       case CommandKinds.RunCounterfactualCase:
         return this.doRunCase(puzzle, draft, command)
       case CommandKinds.SubmitPuzzle:
         return this.doSubmit(puzzle, draft)
+      case CommandKinds.SetReviewMode:
+        if (puzzle.id !== 'p17' && puzzle.id !== 'p20') return reject('unsupported_command')
+        draft.manualReview = command.value === 'manual'
+        return accept('review_mode')
       case CommandKinds.ImportInvestigation: {
         if (puzzle.id !== 'p17' && puzzle.id !== 'p20') return reject('unsupported_command')
-        const imported = importInvestigation(puzzle, draft, this.state, this.index)
+        const imported = importInvestigation(puzzle, draft, this.state, this.index, command.value === 'prepare')
         return accept('investigation_imported', imported
           ? `앞선 조사에서 확인한 근거 ${imported}곳을 가져왔습니다. 남은 항목을 확인하세요.`
           : '추가로 가져올 수 있는 근거가 없습니다.')
@@ -202,12 +225,15 @@ export class CommandDispatcher {
    * 사용자 허브 이동. 현재 허브의 자식이며 진입 조건을 만족할 때만 허용한다.
    * (기존 UI의 Dispatcher.EnterScene 직접 호출을 명령으로 승격)
    */
-  private doEnterScene(command: GameCommand): CommandResult {
-    const hubId = this.state.currentSceneId
+  private doEnterScene(command: GameCommand, follow = false): CommandResult {
+    const current = this.state.currentSceneId
+    const hubId = follow ? this.transitionAvailable().target : current
     const hub = this.index.scene(hubId)
     const targetId = command.targetId ?? ''
     if (!targetId) return reject('missing_scene')
     if (!hub) return reject('no_hub')
+    if (follow && (!this.state.isSceneCompleted(current) || targetId === current ||
+        ![...hub.childSceneIds, ...hub.optionalChildSceneIds].includes(current))) return reject('invalid_lead')
     const required = hub.childSceneIds ?? []
     const optional = hub.optionalChildSceneIds ?? []
     const isChild = required.includes(targetId) || optional.includes(targetId)
@@ -256,6 +282,10 @@ export class CommandDispatcher {
 
     if (scene.screenType === 'hub') {
       this.state.phase = Phases.HubActive
+      return
+    }
+    if (canPresentRecord(sceneId, this.state, this.index)) {
+      this.state.phase = Phases.BranchChoice
       return
     }
     if (scene.branchGroupIds?.length && !this.state.isSceneCompleted(sceneId) && !isRequiredBranchResolved(scene, this.state, this.index) &&
@@ -347,7 +377,8 @@ export class CommandDispatcher {
     if (!this.state.isPreDone(scene.id)) this.state.preDialogueDone.push(scene.id)
     this.applyGrants(scene, 'interaction_start')
 
-    const hasBranches = !!scene.branchGroupIds && scene.branchGroupIds.length > 0
+    const hasBranches = scene.branchGroupIds.length > 0 &&
+      (scene.id !== 's411' && scene.id !== 's420' || canPresentRecord(scene.id, this.state, this.index))
     if (hasBranches && scene.id !== 's440') {
       this.state.phase = Phases.BranchChoice
       return
@@ -380,6 +411,10 @@ export class CommandDispatcher {
   }
 
   private finalizeScene(scene: SceneDefinitionDto): void {
+    if (this.needsRevision(scene)) {
+      this.state.phase = Phases.ReadCheck
+      return
+    }
     if (!this.state.isPostDone(scene.id)) this.state.postDialogueDone.push(scene.id)
     if (!this.state.isSceneCompleted(scene.id)) this.state.completedScenes.push(scene.id)
     this.state.phase = Phases.ReadyToExit
@@ -396,12 +431,15 @@ export class CommandDispatcher {
   }
 
   private startPuzzle(puzzleId: string): void {
+    const scene = this.index.scene(this.state.currentSceneId)
+    if (scene) this.applyGrants(scene, 'puzzle_start')
     this.state.activePuzzleId = puzzleId
     this.state.phase = Phases.Interaction
     this.state.getDraft(puzzleId, true)
   }
 
   private requiredReadOutstanding(scene: SceneDefinitionDto): boolean {
+    if (this.needsRevision(scene)) return true
     if (!scene.requiredReadEvidenceIds) return false
     for (const evidenceId of scene.requiredReadEvidenceIds) {
       if (!this.state.hasRead(evidenceId)) return true
@@ -409,8 +447,14 @@ export class CommandDispatcher {
     return false
   }
 
+  private needsRevision(scene: SceneDefinitionDto): boolean {
+    return scene.requiredObservation === 'revision' && !this.state.isSceneCompleted(scene.id) &&
+      !this.state.getBranchValue(scene.id + '_revision')
+  }
+
   private requiredReadSatisfied(): { can: boolean; reason: string } {
     const scene = this.index.scene(this.state.currentSceneId)
+    if (scene && this.needsRevision(scene)) return { can: false, reason: 'need_revision' }
     if (scene?.requiredReadEvidenceIds) {
       for (const evidenceId of scene.requiredReadEvidenceIds) {
         if (!this.state.hasRead(evidenceId)) {
@@ -595,6 +639,81 @@ export class CommandDispatcher {
 
   // ---------------- puzzle commands ----------------
 
+  private doSwapRadarBlocks(command: GameCommand): CommandResult {
+    const sceneId = this.state.currentSceneId
+    const record = RECORDS[sceneId === 's200' ? 's220' : sceneId]
+    if (!record || !this.state.isPuzzleSolved(record.puzzle) || !this.state.owns(record.evidence) ||
+        this.state.isTopicVisited(record.topic)) {
+      return reject('recovery_unavailable')
+    }
+    const draft = this.state.getDraft(record.puzzle, true)
+    const grid = draft.radarGrid ?? record.grid
+    const move = swapBlocks(grid, Number(command.targetId), command.numeric ?? -1)
+    if (!move) return reject('no_match', '같은 모양이 가로나 세로로 세 개 이어지도록 바꿔 보세요.')
+    const fields = draft.radarFields ?? ''
+    const added = record.fields.filter(({ key }) =>
+      !fields.includes(key) && move.cells.some((i) => move.grid[i] === key))
+    const restored = fields + added.map(({ key }) => key).join('')
+    draft.radarFields = restored
+    if (restored.length === record.fields.length) {
+      this.state.visitedTopics.push(record.topic)
+      return accept('radar_restored', '기록을 복원했습니다.')
+    }
+    draft.radarGrid = refillGrid(move.grid, move.cells, restored)
+    const message = added.length ? `${added.map((field) => field.label).join(' · ')} 복원 완료` : '이미 읽은 항목이에요. 남은 모양을 맞춰 보세요.'
+    const result = accept('radar_match', message)
+    for (const field of added) result.events.push({ kind: 'field_recovered', id: field.key, message: field.label })
+    return result
+  }
+
+  private markObservation(command: GameCommand): CommandResult {
+    const scene = this.index.scene(this.state.currentSceneId)
+    const mark = command.targetId ?? ''
+    if (!scene) return reject('unknown_scene')
+    const key = scene.id + '_' + mark
+    const optional: Record<string, string[]> = {
+      s010: ['umbrella'], s240: ['vehicle'], s330: ['read', 'released'],
+      s340: ['road', 'controller'], s460: ['gate_restored', 'dispatch_blocked'], s520: ['timing'],
+    }
+    if (optional[scene.id]?.includes(mark)) {
+      if (scene.id === 's460') this.state.setBranchValue('first_trial', mark)
+      else this.state.setBranchValue(key, 'marked')
+      return accept('observation_marked')
+    }
+    if (scene.requiredObservation !== mark) return reject('invalid_observation')
+    if (this.state.getBranchValue(key)) return accept('already_marked')
+    if (mark === 'revision') {
+      if (this.state.phase !== Phases.ReadCheck || !this.state.owns('ev36') || command.value !== 'draft') {
+        return reject('revision_unavailable')
+      }
+      this.state.markRead('ev36')
+    } else {
+      const puzzle = this.index.puzzle(this.state.activePuzzleId)
+      if (this.state.phase !== Phases.Interaction || !puzzle || puzzle.sceneId !== scene.id) return reject('not_interaction')
+      const draft = this.state.getDraft(puzzle.id, true)
+      if (mark === 'signal') {
+        if (command.numeric !== 17 || !this.state.owns('ev03') || !this.state.owns('ev04') ||
+            !puzzle.regions.every((region) => draft.placedCards.some((card) =>
+              card.slot === 'region' && card.value === region.regionId))) {
+          return reject('signal_unavailable', '세 곳을 조사하고 영상의 충돌 시각을 맞추세요.')
+        }
+        draft.comparisonWindowId = String(command.numeric)
+        this.state.setBranchValue(key, 'marked')
+        return this.doSubmit(puzzle, draft)
+      }
+      const evidence = mark === 'warning' ? 'ev05' : 'ev23'
+      const position = mark === 'warning' ? 'warning_display' : 'conditional_approval'
+      if (command.value !== position || !this.state.owns(evidence)) return reject('observation_unavailable')
+      if (!draft.selectedEvidenceIds.includes(evidence)) {
+        if (draft.selectedEvidenceIds.length >= 3) return reject('too_many_evidence', '붙인 자료 하나를 먼저 떼세요.')
+        draft.selectedEvidenceIds.push(evidence)
+      }
+      this.state.markRead(evidence)
+    }
+    this.state.setBranchValue(key, 'marked')
+    return accept('observation_marked')
+  }
+
   private doInspectRegion(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto, command: GameCommand): CommandResult {
     if (puzzle.type !== PuzzleTypes.HotspotSet) return reject('unsupported_command')
     const region = puzzle.regions?.find((item) => item.regionId === command.targetId) ?? null
@@ -668,6 +787,23 @@ export class CommandDispatcher {
   }
 
   private doSubmit(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): CommandResult {
+    if (puzzle.type === PuzzleTypes.TimelineOrder) {
+      if (puzzle.requiredEvidenceIds.some((id) => !this.state.owns(id))) return reject('missing_evidence', '필요한 원자료를 먼저 확인하세요.')
+      const aligned = draft.placedCards.find((card) => card.slot === 'offset')
+      const marked = (id: string) => draft.placedCards.some((card) =>
+        (card.slot === 'pin_' + id || card.slot === 'order') && card.value === id)
+      const hasPins = draft.placedCards.some((card) => card.slot.startsWith('pin_'))
+      if (aligned && aligned.value !== '0') return reject('time_mismatch', '두 기록의 충돌 지점을 먼저 맞추세요.')
+      if (hasPins || aligned) {
+        if (!marked('weak_apply') || !marked('strong_apply')) {
+          return reject('missing_pin', '속도선의 두 구간을 각각 눌러 감속이 바뀐 순간을 표시하세요.')
+        }
+        const events = this.index.graph.eventLog.filter((event) => puzzle.orderedIds.includes(event.id))
+          .sort((a, b) => a.relativeMs - b.relativeMs)
+        draft.placedCards = events.map((event) => ({ slot: 'order', value: event.id }))
+        draft.choiceIds = ['weak_then_strong']
+      }
+    }
     const evaluation = evaluatePuzzle(puzzle, draft, this.state, this.index)
     const result: CommandResult = {
       status: evaluation.status,
@@ -766,12 +902,18 @@ export class CommandDispatcher {
     if (from === to) return reject('self_edge', this.index.ui('ui.causal_self'))
     if (!this.hasNode(from) || !this.hasNode(to)) return reject('unknown_node')
     if (this.wouldCycle(draft, from, to)) return reject('cycle_edge', this.index.ui('ui.causal_cycle'))
+    if (command.value === 'notebook') {
+      const proof = notebookProof(puzzle, this.state, this.index, from, to)
+      if (!proof) return reject('missing_link', '두 기록 사이에 빠진 단계가 있어요. 다른 근거를 선택해 보세요.')
+      setEdgeProof(draft, from, to, kind, [...proof])
+    }
     const edges = [...(draft.edges ?? [])]
     for (let i = edges.length - 1; i >= 0; i--) {
       if (edges[i]?.from === from && edges[i]?.to === to) edges.splice(i, 1)
     }
     edges.push({ from, to, kind })
     draft.edges = edges
+    draft.edgeProofs = draft.edgeProofs.filter((entry) => entry.from !== from || entry.to !== to || entry.kind === kind)
     const result = accept('edge_connected')
     result.events.push({ kind: 'edge_connected', id: `${from}->${to}`, message: kind })
     return result
@@ -799,6 +941,7 @@ export class CommandDispatcher {
     }
     draft.edges = edges
     if (removed === 0) return reject('edge_not_found')
+    draft.edgeProofs = draft.edgeProofs.filter((entry) => entry.from !== from || entry.to !== to)
     return accept('edge_removed')
   }
 

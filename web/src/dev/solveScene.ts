@@ -118,6 +118,7 @@ function chooseAdvancing(index: ContentIndex, state: GameState, dispatcher: Comm
 
 function openRequiredReads(state: GameState, dispatcher: CommandDispatcher): void {
   const scene = dispatcher.index.scene(state.currentSceneId)
+  if (scene?.requiredObservation === 'revision') send(dispatcher, CommandKinds.MarkObservation, { targetId: 'revision', value: 'draft' })
   for (const evidenceId of scene?.requiredReadEvidenceIds ?? []) {
     if (state.hasRead(evidenceId)) continue
     send(dispatcher, CommandKinds.OpenEvidence, { targetId: evidenceId })

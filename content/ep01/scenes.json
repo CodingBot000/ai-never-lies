@@ -191,6 +191,7 @@
     },
     {
       "id": "s110",
+      "requiredObservation": "signal",
       "act": 1,
       "screenType": "investigation",
       "backgroundAssetId": "bg_crosswalk_dawn",
@@ -238,6 +239,7 @@
     },
     {
       "id": "s120",
+      "requiredObservation": "warning",
       "act": 1,
       "screenType": "interview",
       "backgroundAssetId": "bg_interview_room",
@@ -312,11 +314,7 @@
         "dlg_s130_003",
         "dlg_s130_004",
         "dlg_s130_005",
-        "dlg_s130_006",
-        "dlg_s130_007",
-        "dlg_s130_008",
-        "dlg_s130_009",
-        "dlg_s130_010"
+        "dlg_s130_006"
       ],
       "branchGroupIds": [
         "cg_s130"
@@ -637,12 +635,12 @@
       "grants": [
         {
           "evidenceId": "ev10",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         },
         {
           "evidenceId": "ev11",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         }
       ],
@@ -728,7 +726,7 @@
           ]
         }
       ],
-      "tipText": "p07에서 T-2.0~T-0.3 구간을 선택하고 두 영상과 레이더 자료를 연결한다."
+      "tipText": "레이더가 뒤차를 감지한 순간으로 이동하고, 두 영상에서 표시된 차로를 확인하세요."
     },
     {
       "id": "s230",
@@ -764,17 +762,17 @@
       "grants": [
         {
           "evidenceId": "ev15",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         },
         {
           "evidenceId": "ev16",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         },
         {
           "evidenceId": "ev17",
-          "trigger": "interaction_start",
+          "trigger": "puzzle_start",
           "atDialogueId": ""
         }
       ],
@@ -1223,6 +1221,7 @@
     },
     {
       "id": "s411",
+      "requiredObservation": "approval",
       "act": 4,
       "screenType": "hearing",
       "backgroundAssetId": "bg_development_lab",
@@ -1236,7 +1235,7 @@
         "dlg_s411_001",
         "dlg_s411_002"
       ],
-      "branchGroupIds": [],
+      "branchGroupIds": ["cg_s411"],
       "advancingGroupIds": [],
       "interactionIds": [
         "p12"
@@ -1282,7 +1281,7 @@
         "dlg_s420_002",
         "dlg_s420_003"
       ],
-      "branchGroupIds": [],
+      "branchGroupIds": ["cg_s420"],
       "advancingGroupIds": [],
       "interactionIds": [
         "p13"
@@ -1727,6 +1726,7 @@
     },
     {
       "id": "s540",
+      "requiredObservation": "revision",
       "act": 5,
       "screenType": "document_interview",
       "backgroundAssetId": "bg_neovia_meeting",

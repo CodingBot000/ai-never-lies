@@ -131,6 +131,8 @@ test('실제 입력으로 1장(경고→조사→심문)을 완주한다', async
   for (let i = 0; i < regionCount; i++) {
     await regions.nth(i).click()
   }
+  await expect(page.locator('[data-puzzle-id="p01"]')).toBeVisible()
+  await page.getByRole('button', { name: /영상 시각 겹치기/ }).click()
   await drainDialogue(page)
   await pressContinue(page)
 
@@ -148,6 +150,11 @@ test('실제 입력으로 1장(경고→조사→심문)을 완주한다', async
   await expect(picker).toBeVisible()
   await picker.getByText('승객 휴대전화 영상').click()
   await picker.getByRole('button', { name: '확인' }).click()
+  await dismissToast(page)
+  await page.getByRole('button', { name: '증거 제시' }).click()
+  await expect(page.locator('.anl-toast')).toContainText('경고')
+  await dismissToast(page)
+  await page.locator('[data-observe="warning"]').click()
   await page.getByRole('button', { name: '증거 제시' }).click()
   await expect(page.locator('.anl-toast')).toContainText('직접 충돌하지 않습니다')
   await dismissToast(page)

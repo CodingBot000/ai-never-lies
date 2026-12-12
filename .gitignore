@@ -31,3 +31,4 @@ web/public/art/
 web/public/content/
 .vercel
 .env*
+.backup/

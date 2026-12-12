@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const catalog = JSON.parse(
@@ -13,6 +13,10 @@ const REQUIRED_URLS = [
   '/favicon.svg',
   '/fonts/NanumGothic-Regular.ttf',
   '/fonts/NanumGothic-Bold.ttf',
+  '/fonts/NanumMyeongjo-korean.woff2',
+  '/fonts/NanumMyeongjo-latin.woff2',
+  '/fonts/NanumMyeongjo-OFL.txt',
+  ...readdirSync(join(process.cwd(), 'public/icons')).map(name => '/icons/' + name),
   '/content/manifest.json',
   ...Object.keys(manifest.files).map((name) => `/content/ep01/${name}`),
   ...Object.values(catalog.assets).map((asset) => asset.url),

@@ -49,7 +49,7 @@ CONDITION_KINDS = {
     "PostDialogueComplete",
     "AllRequiredChildrenComplete",
 }
-GRANT_TRIGGERS = {"scene_start", "interaction_start", "post_start", "dialogue"}
+GRANT_TRIGGERS = {"scene_start", "interaction_start", "puzzle_start", "post_start", "dialogue"}
 EFFECT_KINDS = {"SetBranch", "GrantEvidence", "Feedback"}
 
 P20_CORRECT_ITEMS = [
@@ -601,6 +601,9 @@ def main():
 
     checker.add("scene.dialogue_refs", check_scene_dialogue_refs(scenes, dialogues))
     checker.add("scene.grant_refs", check_scene_grant_refs(scenes, evidence_ids, dialogue_map))
+    observations = {s["id"]: s["requiredObservation"] for s in scenes if "requiredObservation" in s}
+    expected_marks = {"s110": "signal", "s120": "warning", "s411": "approval", "s540": "revision"}
+    checker.add("scene.observations", [] if observations == expected_marks else ["required observations changed"])
     checker.add("scene.transition_refs", check_scene_conditions(scenes))
     checker.add("scene.interaction_refs", check_interactions(scenes, puzzles))
     checker.add("branch.refs", check_branches(scenes, branches))

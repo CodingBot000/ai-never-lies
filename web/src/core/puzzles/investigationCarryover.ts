@@ -4,6 +4,7 @@ import type { GameState } from '../state/gameState'
 
 const EDGE_SOURCES: Record<string, string[]> = {
   'n_fault|n_false_rear': ['p07', 'p08'],
+  'n_override|n_onroad': ['p01', 'p09'],
   'n_false_rear|n_trusted_rear': ['p06', 'p07'],
   'n_request|n_brake_limit': ['p05', 'p06'],
 }
@@ -14,6 +15,7 @@ const REPORT_SOURCES: Record<string, string[]> = {
   override_after_warning: ['p09'],
   health_check_removed: ['p11', 'p15'],
   release_conditions_open: ['p12', 'p15'],
+  conflicting_kpi: ['p10'],
   known_risk_continued: ['p18'],
   misleading_public_summary: ['p19'],
 }
@@ -31,6 +33,7 @@ function evidenceFromInvestigation(id: string, state: GameState, index: ContentI
         set.requiredIds.every((evidenceId) => proof?.evidenceIds.includes(evidenceId)))?.requiredIds ?? []
     })
   }
+  if (id === 'p10' && state.isSceneCompleted('s320')) return [...definition.requiredEvidenceIds, 'ev21']
   if (definition.sufficientEvidenceSets.length) {
     return definition.sufficientEvidenceSets.find((set) =>
       set.requiredIds.every((evidenceId) => draft.selectedEvidenceIds.includes(evidenceId)))?.requiredIds ?? []
@@ -39,12 +42,20 @@ function evidenceFromInvestigation(id: string, state: GameState, index: ContentI
   return definition.requiredEvidenceIds
 }
 
-export function importInvestigation(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto, state: GameState, index: ContentIndex): number {
+export function notebookProof(puzzle: PuzzleDefinitionDto, state: GameState, index: ContentIndex, from: string, to: string) {
+  const known = new Set(state.solvedPuzzles.flatMap((id) => evidenceFromInvestigation(id, state, index)))
+  const requirement = puzzle.edgeProofRequirements.find((entry) => entry.from === from && entry.to === to)
+  return requirement?.sufficientEvidenceSets.find((set) =>
+    set.requiredIds.every((id) => known.has(id) && state.owns(id)))?.requiredIds
+}
+
+export function importInvestigation(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto, state: GameState, index: ContentIndex, prepare = false): number {
   if (draft.investigationImported) return 0
   const collect = (sourceIds: string[]) => new Set(sourceIds.flatMap((id) => evidenceFromInvestigation(id, state, index)))
   let imported = 0
   if (puzzle.id === 'p17') {
     for (const requirement of puzzle.edgeProofRequirements) {
+      if (prepare && requirement.to === 'n_trusted_rear') continue
       const sources = EDGE_SOURCES[`${requirement.from}|${requirement.to}`]
       if (!sources || draft.edges.some((edge) => edge.from === requirement.from && edge.to === requirement.to)) continue
       const known = collect(sources)
@@ -75,9 +86,17 @@ export function importInvestigation(puzzle: PuzzleDefinitionDto, draft: PuzzleDr
         set.requiredIds.every((id) => known.has(id) && state.owns(id)))
       if (!proof) continue
       draft.reportEvidence.push({ item: requirement.item, evidenceIds: [...proof.requiredIds] })
+      if (prepare && requirement.section !== 'postIncident' &&
+          !draft.reportPlacements.some((entry) => entry.item === requirement.item)) {
+        draft.placedCards.push({ slot: requirement.section, value: requirement.item })
+        draft.reportPlacements.push({ section: requirement.section, item: requirement.item })
+      }
       imported++
     }
   }
-  if (imported) draft.investigationImported = true
+  if (imported) {
+    draft.investigationImported = true
+    draft.guidedReview = prepare
+  }
   return imported
 }

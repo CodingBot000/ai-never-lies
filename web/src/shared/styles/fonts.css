@@ -14,3 +14,17 @@
   font-style: normal;
   font-display: swap;
 }
+
+@font-face {
+  font-family: 'Nanum Myeongjo';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/NanumMyeongjo-korean.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Nanum Myeongjo';
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF;
+  src: url('/fonts/NanumMyeongjo-latin.woff2') format('woff2');
+}

@@ -152,6 +152,11 @@ class Simulator:
         if not group:
             self.errors.append("scene %s branch group %s has no branches" % (scene["id"], group_id))
             return None
+        group = [branch for branch in group if self.conditions_ok(branch.get("condition"))]
+        if not group and not forced_branch_id:
+            if group_id in scene.get("advancingGroupIds", []):
+                self.errors.append("no available choice in %s" % group_id)
+            return None
         if forced_branch_id:
             for branch in group:
                 if branch["id"] == forced_branch_id:
@@ -191,6 +196,9 @@ class Simulator:
                     self.branch_values[effect.get("key")] = effect.get("value")
                 elif effect.get("kind") == "GrantEvidence":
                     self.owned.add(effect.get("id"))
+        self.apply_grants(scene, "puzzle_start")
+        if scene.get("requiredObservation"):
+            self.branch_values[scene_id + "_" + scene["requiredObservation"]] = "marked"
         for puzzle_id in scene.get("interactionIds") or []:
             puzzle = self.content.puzzles.get(puzzle_id)
             if puzzle is None:

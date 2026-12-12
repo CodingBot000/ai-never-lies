@@ -6,6 +6,7 @@ import { registerServiceWorker } from './app/registerServiceWorker'
 import './shared/styles/fonts.css'
 import './shared/styles/tokens.css'
 import './shared/styles/base.css'
+import './shared/styles/night.css'
 
 const container = document.getElementById('root')
 if (!container) {

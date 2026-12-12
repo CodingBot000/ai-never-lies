@@ -132,6 +132,15 @@ export function evaluatePuzzle(
     }
   }
 
+  const required = index.scene(puzzle.sceneId)?.requiredObservation
+  if (required && !state.getBranchValue(puzzle.sceneId + '_' + required) && !state.isPuzzleSolved(puzzle.id)) {
+    if (required === 'signal') return partial('충돌 핀을 보행 신호에 맞추세요.')
+    if (required === 'warning' && draft.selectedEvidenceIds.includes('ev03') && !draft.selectedEvidenceIds.includes('ev05')) {
+      return wrong(puzzle, '전방 영상에는 차 안의 소리가 담겼을까요? 승객의 휴대전화 영상에서 경고를 찾아보세요.')
+    }
+    if (required === 'warning') return wrong(puzzle, '휴대전화 영상에서 경고가 켜진 순간을 직접 짚어 주세요.')
+    if (required === 'approval') return wrong(puzzle, '첫 의견 뒤에 달린 후속 승인 기록을 짚어 주세요.')
+  }
   switch (puzzle.type) {
     case PuzzleTypes.HotspotSet:
       return evalHotspot(puzzle, draft)
@@ -159,9 +168,9 @@ export function evaluatePuzzle(
     case PuzzleTypes.Counterfactual:
       return evalCounterfactual(puzzle, draft)
     case PuzzleTypes.CausalGraph:
-      return evalCausalGraph(puzzle, draft)
+      return evalHearing(puzzle, draft)
     case PuzzleTypes.ResponsibilityMatrix:
-      return evalResponsibility(puzzle, draft)
+      return evalHearing(puzzle, draft)
     default:
       return { status: ResultStatus.Rejected, message: '', matchedSetIndex: -1 }
   }
@@ -190,11 +199,19 @@ function evalStatement(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto, index
   const match = matchEvidenceSet(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)
   if (match >= 0) return solved(puzzle, match)
   if (anyRequiredEvidenceSelected(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)) {
-    if (puzzle.id === 'p09' && !draft.selectedEvidenceIds.includes('ev18')) {
-      return partial('위험 보고를 확인한 기록은 있습니다. 실제 운행 해제가 이루어진 근거를 확인하세요.')
+    const has = (id: string) => draft.selectedEvidenceIds.includes(id)
+    if (puzzle.id === 'p04' && !has('ev06')) return partial('분석 조건은 확인했습니다. 사고 당시 차량이 직접 내린 판단을 붙여 보세요.')
+    if (puzzle.id === 'p09') return partial(has('ev18')
+      ? '해제한 시각은 확인했습니다. 그 전에 최민규가 보낸 회신은 어디 있나요?'
+      : '위험 보고를 확인한 기록은 있습니다. 실제 운행 해제가 이루어진 근거를 확인하세요.')
+    if (puzzle.id === 'p18') return partial(has('ev29')
+      ? '위험을 알았다는 기록은 있습니다. 그 뒤 서지원이 실제로 내린 결정을 찾아보세요.'
+      : '운영을 유지한 결정은 확인했습니다. 그 전에 받은 위험 보고서에 어떤 권고가 있었나요?')
+    if (puzzle.id === 'p19') {
+      if (!has('ev02')) return partial(has('ev36') ? '수정 승인 기록은 있습니다. 회사가 공개한 발표표에는 어떤 숫자가 남았나요?' : '생성 조건을 확인했습니다. 회사가 공개한 발표표를 함께 놓아 보세요.')
+      if (!has('ev07')) return partial('공개한 수치가 언제 계산됐는지 생성 조건을 확인하세요.')
+      return partial('발표표와 출처는 확인했습니다. 수정 승인 기록에서 표기 삭제를 누가 승인했는지 확인하세요.')
     }
-    if (puzzle.id === 'p18') return partial('구체적인 위험을 알았다는 기록과 운영을 유지했다는 결정을 함께 입증하세요.')
-    if (puzzle.id === 'p19') return partial('발표 내용, 자료가 만들어진 조건, 수정 승인 기록을 함께 확인하세요.')
     const references = [...puzzle.partialText.matchAll(/\bev\d{2}\b/g)].map(([id]) => id)
     return partial((references.every((id) => draft.selectedEvidenceIds.includes(id)) ? puzzle.partialText : '') ||
       '관련 근거가 일부 있습니다. 이 주장에 빠진 사실을 다른 자료로 확인하세요.')
@@ -245,7 +262,7 @@ function evalChronology(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): Puz
 
 function evalCrossCamera(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): PuzzleEvalResult {
   const expectedWindow = puzzle.correctChoiceIds?.[0] ?? ''
-  if (draft.comparisonWindowId !== expectedWindow) return wrong(puzzle, '같은 시간 구간의 자료를 비교하십시오.')
+  if (draft.comparisonWindowId !== expectedWindow) return wrong(puzzle)
   const match = matchEvidenceSet(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)
   if (match >= 0) return solved(puzzle, match)
   return partial(puzzle.partialText || '선택한 구간에 필요한 자료를 모두 연결하지 않았습니다.')
@@ -262,7 +279,9 @@ function evalDiffSelect(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): Puz
   if (!puzzle.correctChoiceIds || puzzle.correctChoiceIds.length === 0) return wrong(puzzle)
   const chosen = puzzle.correctChoiceIds.filter((id) => hasChoice(draft, id)).length
   if (chosen === puzzle.correctChoiceIds.length) return solved(puzzle)
-  if (chosen > 0) return partial('삭제된 블록은 맞습니다. 비용 설명도 함께 선택하십시오.')
+  if (chosen > 0) return partial(hasChoice(draft, 'snapshot_sync_cost')
+    ? '시간이 줄어든 이유는 찾았습니다. 3.5에서는 어떤 단계가 빠졌나요?'
+    : '빠진 단계는 찾았습니다. 성능 기록에서 21ms가 걸리던 작업을 확인하세요.')
   return wrong(puzzle)
 }
 
@@ -274,6 +293,9 @@ function evalAssumptionLink(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto):
   const match = matchEvidenceSet(puzzle.sufficientEvidenceSets, draft.selectedEvidenceIds)
   if (match >= 0) return solved(puzzle, match)
   if (draft.selectedEvidenceIds && draft.selectedEvidenceIds.length > 0) {
+    if (puzzle.id === 'p13' && draft.selectedEvidenceIds.includes('ev18')) {
+      return partial('실제 해제 기록은 있습니다. 설계 문서에서 결함 차량을 어떻게 처리하기로 했는지 찾아보세요.')
+    }
     return partial('전제는 맞습니다. 실제 운영에서 깨진 근거를 연결하십시오.')
   }
   return partial('전제를 선택하고 반증 자료를 연결하십시오.')
@@ -313,83 +335,63 @@ function evalCounterfactual(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto):
   return partial('세 사례를 모두 실행해야 합니다.')
 }
 
-function evalCausalGraph(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): PuzzleEvalResult {
-  if (!puzzle.requiredEdges || puzzle.requiredEdges.length === 0) return wrong(puzzle)
-  if ((draft.edges ?? []).some((edge) => !puzzle.requiredEdges.some((required) =>
-    required.from === edge.from && required.to === edge.to && required.kind === edge.kind))) {
-    return partial('근거가 뒷받침하지 않는 연결이 있습니다. 인과선과 신호선의 역할을 다시 확인하세요.')
-  }
-  let connected = 0
-  for (const edge of puzzle.requiredEdges) {
-    if (hasEdge(draft, edge.from, edge.to, edge.kind)) connected++
-  }
-  if (connected === 0) return wrong(puzzle)
-  if (connected < puzzle.requiredEdges.length) return partial('정답 연결 7개와 신호선 1개를 모두 완성하십시오.')
-  if (!puzzle.edgeProofRequirements || puzzle.edgeProofRequirements.length === 0) return solved(puzzle)
-  let proved = 0
-  for (const req of puzzle.edgeProofRequirements) {
-    const selection = findEdgeProof(draft, req.from, req.to, req.kind)
-    if (selection && matchEvidenceSet(req.sufficientEvidenceSets, selection.evidenceIds) >= 0) proved++
-  }
-  if (proved === puzzle.edgeProofRequirements.length) return solved(puzzle)
-  return partial(
-    `간선 ${proved}/${puzzle.edgeProofRequirements.length}에 근거가 연결되었습니다. 나머지 간선에 근거를 붙이십시오.`,
-  )
-}
+type Edge = PuzzleDraftDto['edges'][number]
+export type HearingIssue =
+  | { edge: Edge; problem: 'extra' | 'kind' | 'missing' | 'proof' }
+  | { item: string; section: string; problem: 'extra' | 'section' | 'missing' | 'proof' }
 
-function hasEdge(draft: PuzzleDraftDto, from: string, to: string, kind: string): boolean {
-  return (draft.edges ?? []).some((edge) => edge.from === from && edge.to === to && edge.kind === kind)
-}
-
-function findEdgeProof(draft: PuzzleDraftDto, from: string, to: string, kind: string) {
-  return (draft.edgeProofs ?? []).find((proof) => proof.from === from && proof.to === to && proof.kind === kind) ?? null
-}
-
-function evalResponsibility(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): PuzzleEvalResult {
-  const requirements = puzzle.reportProofRequirements
-  if (!requirements && (!puzzle.correctChoiceIds || puzzle.correctChoiceIds.length === 0)) return wrong(puzzle)
-
-  const expected = new Map<string, string>()
-  if (requirements) {
-    for (const req of requirements) expected.set(req.item, req.section)
-  }
-  expected.set('no_intent_or_criminal_verdict', 'limit')
-
-  const placed = new Map<string, string>()
-  for (const item of draft.reportPlacements ?? []) placed.set(item.item, item.section)
-
-  const forbidden = ['no_one_responsible', 'all_ai_innocent', 'intentional_murder_proven', 'publicity_caused_collision']
-  for (const item of forbidden) {
-    if (placed.has(item)) return wrong(puzzle)
+export function hearingIssues(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): HearingIssue[] {
+  const issues: HearingIssue[] = []
+  if (puzzle.type === PuzzleTypes.CausalGraph) {
+    for (const edge of draft.edges) {
+      if (!puzzle.requiredEdges.some((rule) => rule.from === edge.from && rule.to === edge.to)) {
+        issues.push({ edge, problem: 'extra' })
+      }
+    }
+    for (const edge of puzzle.requiredEdges) {
+      const sameEnds = (entry: Edge) => entry.from === edge.from && entry.to === edge.to
+      const placed = draft.edges.find(sameEnds)
+      if (!placed || placed.kind !== edge.kind) {
+        issues.push({ edge, problem: placed ? 'kind' : 'missing' })
+        continue
+      }
+      const requirement = puzzle.edgeProofRequirements.find(sameEnds)
+      const proof = draft.edgeProofs.find((entry) => sameEnds(entry) && entry.kind === edge.kind)
+      if (requirement && matchEvidenceSet(requirement.sufficientEvidenceSets, proof?.evidenceIds) < 0) {
+        issues.push({ edge, problem: 'proof' })
+      }
+    }
+    return issues
   }
 
-  let correctPlacements = 0
-  for (const [item, section] of expected) {
-    if (placed.get(item) === section) correctPlacements++
+  const sections = new Map(puzzle.reportProofRequirements.map(({ item, section }) => [item, section]))
+  sections.set('no_intent_or_criminal_verdict', 'limit')
+  for (const entry of draft.reportPlacements) {
+    if (!sections.has(entry.item)) issues.push({ ...entry, problem: 'extra' })
   }
-
-  const proofsNeeded = requirements?.length ?? 0
-  let proofsDone = 0
-  if (requirements) {
-    for (const req of requirements) {
-      if (placed.get(req.item) !== req.section) continue
-      const ids = findReportEvidence(draft, req.item)
-      if (ids && matchEvidenceSet(req.sufficientEvidenceSets, ids) >= 0) proofsDone++
+  for (const [item, section] of sections) {
+    const placed = draft.reportPlacements.find((entry) => entry.item === item)
+    if (placed?.section !== section) {
+      issues.push({ item, section, problem: placed ? 'section' : 'missing' })
+      continue
+    }
+    const rule = puzzle.reportProofRequirements.find((entry) => entry.item === item)
+    const proof = draft.reportEvidence.find((entry) => entry.item === item)
+    if (rule && matchEvidenceSet(rule.sufficientEvidenceSets, proof?.evidenceIds) < 0) {
+      issues.push({ item, section, problem: 'proof' })
     }
   }
-  const limitOk = placed.get('no_intent_or_criminal_verdict') === 'limit'
-  let extraItems = false
-  for (const item of placed.keys()) {
-    if (!expected.has(item)) extraItems = true
-  }
-
-  if (correctPlacements === expected.size && proofsDone === proofsNeeded && limitOk && !extraItems) {
-    return solved(puzzle)
-  }
-  if (correctPlacements === 0 && !limitOk) return wrong(puzzle)
-  return partial(puzzle.partialText || '수정이 필요한 항목이 있습니다. 구역과 근거를 다시 확인하십시오.')
+  return issues
 }
 
-function findReportEvidence(draft: PuzzleDraftDto, item: string): string[] | null {
-  return (draft.reportEvidence ?? []).find((entry) => entry.item === item)?.evidenceIds ?? null
+function evalHearing(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): PuzzleEvalResult {
+  const graph = puzzle.type === PuzzleTypes.CausalGraph
+  if (graph ? !puzzle.requiredEdges.length : !puzzle.reportProofRequirements.length) return wrong(puzzle)
+  const [issue] = hearingIssues(puzzle, draft)
+  if (!issue) return solved(puzzle)
+  if (issue.problem === 'proof') return partial('근거가 빠진 곳이 있습니다. 표시한 자료를 확인하세요.')
+  if (issue.problem === 'extra') return partial('근거로 뒷받침할 수 없는 항목을 빼세요.')
+  if (issue.problem === 'kind') return partial('인과선과 신호선의 역할을 다시 확인하세요.')
+  if (issue.problem === 'section') return partial('표시한 문장의 구역을 확인하세요.')
+  return partial(graph ? '두 기록 사이의 연결이 비어 있습니다.' : '비어 있는 보고서 항목을 채우세요.')
 }

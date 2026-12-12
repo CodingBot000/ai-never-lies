@@ -1,0 +1,389 @@
+.rear-camera-preview {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) max(20px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background: #0b121a;
+}
+
+.rear-camera-preview__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.24;
+}
+
+.rear-camera-preview::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(9, 15, 22, 0.64), #0b121a 92%);
+  content: '';
+}
+
+.rear-camera-preview__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 74rem);
+  margin: 0 auto;
+  padding: 6px clamp(16px, 3.4vw, 48px);
+}
+
+.rear-camera-preview__nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-sm);
+  text-underline-offset: 0.23em;
+}
+
+.rear-camera-preview__nav a:hover,
+.rear-camera-preview__nav a:focus-visible {
+  color: var(--anl-text);
+}
+
+.rear-camera-preview__message {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(50rem, calc(100% - 32px));
+  margin: 10px auto 0;
+  padding: 10px 14px;
+  border: 1px solid var(--anl-warning);
+  border-radius: var(--anl-radius-md);
+  background: var(--anl-bg-raised);
+  color: var(--anl-text);
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera {
+  padding: clamp(12px, 2.2vw, 28px) clamp(16px, 3.4vw, 48px);
+}
+
+.anl-stage__main > .rear-camera {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding-top: 0;
+  background: linear-gradient(180deg, rgba(9, 15, 22, 0.84), rgba(9, 15, 22, 0.97) 91%);
+}
+
+.rear-camera__content {
+  display: grid;
+  gap: clamp(14px, 2vw, 24px);
+  width: min(100%, 68rem);
+  margin: 0 auto;
+}
+
+.rear-camera--result .rear-camera__content {
+  width: min(100%, 52rem);
+}
+
+.rear-camera__title h1 {
+  font-size: clamp(var(--anl-text-xl), 4.2vw, var(--anl-text-3xl));
+  letter-spacing: -0.035em;
+  line-height: 1.22;
+}
+
+.rear-camera__title h1:focus-visible {
+  outline: none;
+}
+
+.rear-camera__title p {
+  margin-top: 8px;
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera__timeline {
+  display: grid;
+  gap: 4px;
+  padding: 12px clamp(10px, 2vw, 20px) 6px;
+  border: 1px solid var(--anl-border);
+  border-radius: var(--anl-radius-md);
+  background: #101b26;
+}
+
+.rear-camera__timeline-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera__timeline-header label {
+  font-weight: 700;
+}
+
+.rear-camera__radar {
+  color: #f7c785;
+}
+
+.rear-camera__radar span {
+  margin-inline-end: 5px;
+  font-weight: 700;
+}
+
+.rear-camera__timeline input {
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  accent-color: var(--anl-accent-strong);
+  cursor: ew-resize;
+}
+
+.rear-camera__ticks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.rear-camera__ticks button {
+  justify-self: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--anl-radius-sm);
+  background: transparent;
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-xs);
+}
+
+.rear-camera__ticks button:first-child { justify-self: start; }
+.rear-camera__ticks button:last-child { justify-self: end; }
+.rear-camera__ticks button[data-radar='true'] { color: #f7c785; }
+
+.rear-camera__ticks button:hover,
+.rear-camera__ticks button[aria-pressed='true'] {
+  border-color: var(--anl-border-strong);
+  background: var(--anl-bg-raised);
+  color: var(--anl-text);
+}
+
+.rear-camera__feeds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vw, 16px);
+}
+
+.rear-camera__feed {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--anl-border);
+  border-radius: var(--anl-radius-md);
+  background: #0e1821;
+}
+
+.rear-camera__feed figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 8px 12px;
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera__feed figcaption span,
+.rear-camera__camera-status {
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-xs);
+}
+
+.rear-camera__feed .anl-evidence-image {
+  border-width: 1px 0;
+  border-radius: 0;
+}
+
+.rear-camera__feed .anl-region:not(.anl-region--active) {
+  border-style: dashed;
+  border-color: var(--anl-focus);
+  background: rgba(142, 214, 255, 0.08);
+}
+
+.rear-camera__feed .anl-region:focus-visible {
+  outline-offset: 2px;
+}
+
+.rear-camera__frame-offline {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: 12px;
+  border-block: 1px solid var(--anl-border);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(142, 214, 255, 0.035) 3px 4px),
+    radial-gradient(ellipse at center, #122130, #080f17);
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-sm);
+  text-align: center;
+}
+
+.rear-camera__camera-status {
+  padding: 8px 12px;
+}
+
+.rear-camera__camera-status[data-marked='true'],
+.rear-camera__source {
+  color: var(--anl-accent-strong);
+  font-weight: 700;
+}
+
+.rear-camera__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera__leads {
+  display: grid;
+  gap: var(--anl-space-4);
+}
+
+.rear-camera__finding {
+  display: grid;
+  gap: 8px;
+  padding: clamp(16px, 2.8vw, 26px);
+  border: 1px solid var(--anl-border);
+  border-inline-start: 3px solid var(--anl-accent);
+  border-radius: var(--anl-radius-md);
+  background: #111e29;
+}
+
+.rear-camera__finding h2,
+.rear-camera__interview h2 {
+  font-size: var(--anl-text-lg);
+  line-height: 1.35;
+}
+
+.rear-camera__finding p,
+.rear-camera__finding summary,
+.rear-camera__interview p {
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera__lead-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rear-camera__lead-list button {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 14px 38px 14px 14px;
+  border: 1px solid var(--anl-border-strong);
+  border-radius: var(--anl-radius-md);
+  background: var(--anl-bg-raised);
+  text-align: left;
+}
+
+.rear-camera__lead-list button:hover,
+.rear-camera__lead-list button:focus-visible {
+  border-color: var(--anl-accent);
+  background: #173033;
+}
+
+.rear-camera__lead-list button span {
+  color: var(--anl-text-muted);
+  font-size: var(--anl-text-sm);
+}
+
+.rear-camera__lead-list .rear-camera__arrow {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--anl-accent-strong);
+}
+
+.rear-camera__interview {
+  display: grid;
+  grid-template-columns: minmax(64px, 112px) minmax(0, 1fr);
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--anl-border);
+  border-radius: var(--anl-radius-md);
+  background: #121e2a;
+}
+
+.rear-camera__interview img {
+  width: 100%;
+  height: 100%;
+  max-height: 190px;
+  object-fit: cover;
+  object-position: center 18%;
+  background: #202c35;
+}
+
+.rear-camera__interview > div {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px clamp(12px, 2.5vw, 24px);
+}
+
+.rear-camera__document {
+  margin-top: 8px;
+  white-space: pre-line;
+}
+
+.rear-camera__finding summary { cursor: pointer; }
+.rear-camera__back { justify-self: start; }
+
+@media (min-width: 900px) and (max-height: 800px) {
+  .rear-camera-preview__nav { padding-block: 0; }
+  .rear-camera { padding-block: 16px; }
+  .rear-camera__content { width: min(100%, 61rem); gap: 16px; }
+  .rear-camera__title h1 { font-size: var(--anl-text-2xl); }
+  .rear-camera__timeline input { min-height: 32px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .rear-camera-preview__nav { padding-block: 0; }
+  .rear-camera__content { gap: 12px; }
+  .rear-camera__timeline { padding-top: 6px; }
+  .rear-camera__timeline input { min-height: 30px; }
+  .rear-camera__ticks button { min-height: 36px; }
+  .rear-camera__feeds { width: min(100%, 36rem); margin-inline: auto; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 700px) {
+  .rear-camera-preview__nav a { min-height: 38px; }
+  .rear-camera--puzzle { padding-block: 8px 10px; }
+
+  .rear-camera--puzzle .rear-camera__content {
+    grid-template-columns: minmax(13rem, 0.42fr) minmax(0, 1fr);
+    grid-template-areas: "title title" "timeline feeds" "actions actions";
+    align-items: center;
+    gap: 8px clamp(12px, 2.5vw, 26px);
+  }
+
+  .rear-camera--puzzle .rear-camera__title { grid-area: title; }
+  .rear-camera--puzzle .rear-camera__title h1 { font-size: var(--anl-text-xl); }
+  .rear-camera--puzzle .rear-camera__title p { margin-top: 3px; }
+  .rear-camera__timeline { grid-area: timeline; }
+  .rear-camera__ticks button { padding-inline: 3px; }
+  .rear-camera--puzzle .rear-camera__actions { grid-area: actions; }
+  .rear-camera__feeds { grid-area: feeds; }
+  .rear-camera__feed figcaption,
+  .rear-camera__camera-status { padding-block: 4px; }
+}
+
+@media (max-width: 580px) {
+  .rear-camera__feeds,
+  .rear-camera__lead-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

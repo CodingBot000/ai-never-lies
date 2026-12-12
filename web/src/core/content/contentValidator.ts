@@ -10,6 +10,10 @@ import { FrozenIds } from './frozenIds'
 export function validateContent(index: ContentIndex, assetIds: string[] | null = null): string[] {
   const errors: string[] = []
   const evidenceSet = new Set<string>(FrozenIds.Evidence)
+  const required: Record<string, string> = { s110: 'signal', s120: 'warning', s411: 'approval', s540: 'revision' }
+  for (const [id, scene] of index.scenes) {
+    if (scene.requiredObservation !== required[id]) errors.push('invalid required observation: ' + id)
+  }
 
   if (assetIds) {
     const assetSet = new Set(assetIds)

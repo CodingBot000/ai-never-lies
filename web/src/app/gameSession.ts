@@ -27,6 +27,9 @@ export class GameSession {
   state: GameState
   dispatcher: CommandDispatcher
   blockingError = ''
+  saveWarning = ''
+  loadRevision = 0
+  private lastAutosave: string | null
 
   onExecuted: ((result: CommandResult | null) => void) | undefined
 
@@ -35,6 +38,7 @@ export class GameSession {
   constructor(content: ContentIndex, saves: SaveService, contentVersion: string, artManifestSha256: string) {
     this.content = content
     this.saves = saves
+    this.lastAutosave = saves.revision('autosave')
     this.contentVersion = contentVersion ?? ''
     this.artManifestSha256 = artManifestSha256 ?? ''
     this.hints = new HintService(content)
@@ -84,13 +88,19 @@ export class GameSession {
       ...(options.value !== undefined ? { value: options.value } : {}),
       ...(options.numeric !== undefined ? { numeric: options.numeric } : {}),
     }
+    const before = this.progressKey()
     const result = this.dispatcher.execute(command)
-    this.handleCheckpoint(result)
+    result.changed = before !== this.progressKey()
+    if (result.status !== ResultStatus.Rejected && type !== CommandKinds.LoadSlot &&
+        type !== CommandKinds.SaveSlot && type !== CommandKinds.GoToScene &&
+        !(this.state.currentSceneId === 's000' && this.state.isSceneCompleted('s710')) &&
+        result.changed) this.autoSave()
     this.onExecuted?.(result)
     return result
   }
 
   newGame(slotId?: string): CommandResult {
+    this.lastAutosave = this.saves.revision('autosave')
     this.state = new GameState()
     this.dispatcher = new CommandDispatcher(this.content, this.state)
     this.wireDispatcher()
@@ -103,7 +113,7 @@ export class GameSession {
   }
 
   loadGame(slotId: string): { loaded: boolean; outcome: LoadOutcome } {
-    const { outcome, snapshot } = this.saves.load(slotId)
+    const { outcome, snapshot, recovered } = this.saves.load(slotId)
     if (outcome !== 'Ok' || !snapshot) return { loaded: false, outcome }
 
     if (snapshot.currentSceneId && !this.content.hasScene(snapshot.currentSceneId)) {
@@ -117,7 +127,14 @@ export class GameSession {
       return { loaded: false, outcome: 'UnknownIds' }
     }
 
+    if (snapshot.ownedEvidenceIds?.some((id) => !this.content.hasEvidence(id)) ||
+        snapshot.puzzleDrafts?.some((draft) => !this.content.hasPuzzle(draft.puzzleId))) {
+      return { loaded: false, outcome: 'UnknownIds' }
+    }
     this.state = GameState.fromSnapshot(snapshot)
+    this.lastAutosave = this.saves.revision('autosave')
+    this.saveWarning = recovered ? '저장 파일에 문제가 있어 직전 백업을 불러왔습니다.' : ''
+    this.loadRevision++
     const scene = this.content.scene(this.state.currentSceneId)
     if (scene?.advancingGroupIds?.length &&
         this.state.phase === Phases.ReadyToExit &&
@@ -144,11 +161,29 @@ export class GameSession {
   }
 
   autoSave(): void {
-    if (!this.saves.save(this.state, 'autosave')) Diag.warn('GameSession: autosave failed')
+    if (this.saves.save(this.state, 'autosave', this.lastAutosave)) {
+      this.lastAutosave = this.saves.revision('autosave')
+      this.saveWarning = ''
+      return
+    }
+    this.saveWarning = this.lastAutosave !== this.saves.revision('autosave')
+      ? '다른 탭에서 저장했습니다. 현재 진행은 빈 수동 슬롯에 저장하거나 새 자동 저장을 불러오세요.'
+      : '자동 저장에 실패했습니다. 현재 진행은 열려 있습니다. 저장 공간을 확인한 뒤 다시 저장하세요.'
+  }
+
+  get canSaveProgress(): boolean {
+    return !!this.state.currentSceneId &&
+      !(this.state.currentSceneId === 's000' && this.state.phase === Phases.Completed)
   }
 
   saveManual(slotId: string): boolean {
-    return this.saves.save(this.state, slotId)
+    if (!this.canSaveProgress) return false
+    const saved = this.saves.save(this.state, slotId)
+    if (saved && slotId === 'autosave') {
+      this.lastAutosave = this.saves.revision(slotId)
+      this.saveWarning = ''
+    }
+    return saved
   }
 
   private wireDispatcher(): void {
@@ -158,20 +193,8 @@ export class GameSession {
     }
   }
 
-  private handleCheckpoint(result: CommandResult | null): void {
-    if (!result || result.status === ResultStatus.Rejected) return
-
-    let checkpoint = result.reasonCode === 'branch_advanced' ||
-      result.reasonCode === 'branch_retry' || result.reasonCode === 'branch_dialogue_complete' ||
-      result.reasonCode === 'investigation_imported'
-    if (!checkpoint) {
-      for (const event of result.events) {
-        if (event.kind === 'evidence_granted' || event.kind === 'puzzle_solved' || event.kind === 'scene_completed') {
-          checkpoint = true
-          break
-        }
-      }
-    }
-    if (checkpoint) this.autoSave()
+  private progressKey(): string {
+    // Repeated commands can consume a sequence number without changing the player's work.
+    return JSON.stringify({ ...this.state, lastCommandSequence: undefined, savedAtUtc: undefined })
   }
 }

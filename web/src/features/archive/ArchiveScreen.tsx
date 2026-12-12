@@ -1,6 +1,9 @@
 import type { ScreenProps } from '../types'
 import type { ProgressSnapshot } from '../../core/content/dto'
 import { GameState } from '../../core/state/gameState'
+import { destinations } from '../investigation/questions'
+import { IncidentReplay } from '../investigation/IncidentReplay'
+import { InvestigationLog, Sources } from '../investigation/EvidenceTrail'
 import { itemLabel } from '../../shared/i18n/reportLabels'
 
 export function ArchiveScreen({ api, snapshot, onReturn }: ScreenProps & { snapshot?: ProgressSnapshot; onReturn?: () => void }) {
@@ -27,6 +30,12 @@ export function ArchiveScreen({ api, snapshot, onReturn }: ScreenProps & { snaps
       <h1>{index.ui('ui.archive_title')}</h1>
       <p>{index.ui('ui.report_final')}</p>
       {onReturn ? <button type="button" className="anl-button" onClick={onReturn}>타이틀로 돌아가기</button> : null}
+      <details>
+        <summary>내 조사 순서와 복원 기록</summary>
+        <p>{state.visitedScenes.map((id) => destinations[id]).filter(Boolean).join(' → ')}</p>
+        <InvestigationLog state={state} index={index} />
+      </details>
+      <details><summary>내 시간표 다시 보기</summary><IncidentReplay state={state} index={index} /></details>
       <section>
         <h2>{index.ui('ui.report_direct')} · {index.ui('ui.report_contributions')} · {index.ui('ui.report_organizational')} · {index.ui('ui.report_post')}</h2>
         <ul>
@@ -35,15 +44,7 @@ export function ArchiveScreen({ api, snapshot, onReturn }: ScreenProps & { snaps
             .map((item) => (
               <li key={item.item}>
                 [{sectionLabel(index, item.section)}] {itemLabel(item.item)}
-                {evidence.find((entry) => entry.item === item.item) ? (
-                  <span className="anl-muted">
-                    {' '}
-                    · 근거{' '}
-                    {(evidence.find((entry) => entry.item === item.item)?.evidenceIds ?? [])
-                      .map((id) => index.evidenceDef(id)?.title ?? id)
-                      .join(', ')}
-                  </span>
-                ) : null}
+                <Sources state={state} index={index} ids={evidence.find((entry) => entry.item === item.item)?.evidenceIds ?? []} />
               </li>
             ))}
         </ul>

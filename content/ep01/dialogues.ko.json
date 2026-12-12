@@ -257,7 +257,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s110_001",
-      "text": "횡단보도는 사고 차량 진행 방향 바로 앞에 있다.",
+      "text": "두 기록이 한 지점에서 만난다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -287,7 +287,7 @@
       "speakerId": "signal_record",
       "speaker": "신호 기록",
       "textId": "dlg_s110_004",
-      "text": "보행 허용 구간: 23시 42분 09초부터 21초까지.",
+      "text": "신호 기록과 차량 시계가 일치합니다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -297,7 +297,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s110_005",
-      "text": "충돌은 17초대. 이 사건의 기록상 피해자는 허용된 구간에 건너고 있었다.",
+      "text": "임도현 씨는 보행 신호가 켜져 있을 때 횡단보도에 있었다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -387,7 +387,7 @@
       "speakerId": "nari",
       "speaker": "강나리",
       "textId": "dlg_s120_007",
-      "text": "네. 여기…… 경고음이 있네요.",
+      "text": "네. 사고 직전 부분부터 같이 볼게요.",
       "portraitAssetId": "chr_nari_neutral",
       "phase": "pre"
     },
@@ -477,7 +477,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s130_006",
-      "text": "원본 판단 기록과 이 보고서의 생성 조건을 함께 제출해 주십시오.",
+      "text": "먼저 발표에 쓴 자료부터 확인하겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -487,7 +487,7 @@
       "speakerId": "han",
       "speaker": "한서진",
       "textId": "dlg_s130_007",
-      "text": "법무와 보안 검토 뒤 인계하겠습니다. 제출을 거부하는 것은 아닙니다.",
+      "text": "어떤 자료가 더 필요하신가요?",
       "portraitAssetId": "chr_han_composed",
       "phase": "pre"
     },
@@ -497,7 +497,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s130_008",
-      "text": "차내 경고도 남아 있습니다. 인식 실패라는 설명을 확정할 단계는 아닙니다.",
+      "text": "계산한 시점과 대상이 궁금합니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -507,7 +507,7 @@
       "speakerId": "han",
       "speaker": "한서진",
       "textId": "dlg_s130_009",
-      "text": "경고 표시만으로는 어떤 대상을 인식했는지 알 수 없습니다.",
+      "text": "확인이 필요한 대목을 짚어 주시죠.",
       "portraitAssetId": "chr_han_composed",
       "phase": "pre"
     },
@@ -517,7 +517,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s130_010",
-      "text": "동의합니다. 그래서 원본을 요청하는 겁니다.",
+      "text": "지금 가진 자료를 먼저 보겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -537,7 +537,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s140_002",
-      "text": "보행자 P-127. 분류 점수 0.947.",
+      "text": "같은 사고를 가리키는 두 수치입니다. 각각 언제 계산됐는지 확인해 보십시오.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -547,7 +547,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s140_003",
-      "text": "그리고…… 충돌 1.82초 전, 긴급제동 요청.",
+      "text": "차량은 보행자를 94.7%로 분류했습니다. 그리고 충돌 1.82초 전, 긴급제동 요청을 보냈습니다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -757,7 +757,7 @@
       "speakerId": "system",
       "speaker": "시스템",
       "textId": "dlg_s160_006",
-      "text": "시간 간격을 “통신 두절”로 해석하지 않도록 기록된 사건을 모두 배치하십시오.",
+      "text": "이 요청이 전달된 경로를 추적하겠습니다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -857,7 +857,7 @@
       "speakerId": "park",
       "speaker": "박도윤",
       "textId": "dlg_s210_004",
-      "text": "앞에서 급제동을 요청해도 후방 위험 입력에 따라 허용 강도를 바꾸는 경로가 있습니다.",
+      "text": "브레이크에 도달하기까지 어떤 값이 오갔는지 같이 보시죠.",
       "portraitAssetId": "chr_park_analytical",
       "phase": "pre"
     },
@@ -897,7 +897,7 @@
       "speakerId": "park",
       "speaker": "박도윤",
       "textId": "dlg_s210_008",
-      "text": "동의합니다. 우선 뒤에 무엇이 있었다고 입력됐는지 확인해야 합니다.",
+      "text": "네. 이제 이 신호와 센서의 상태를 함께 봐야 합니다.",
       "portraitAssetId": "chr_park_analytical",
       "phase": "post"
     },
@@ -997,7 +997,7 @@
       "speakerId": "yun",
       "speaker": "윤해린",
       "textId": "dlg_s230_001",
-      "text": "그 센서는 없는 물체를 간헐적으로 잡았습니다. 저희는 유령 객체라고 불렀어요.",
+      "text": "후방 센서에 관해 정비실에 남긴 기록이 있습니다.",
       "portraitAssetId": "chr_yun_firm",
       "phase": "pre"
     },
@@ -1037,7 +1037,7 @@
       "speakerId": "yun",
       "speaker": "윤해린",
       "textId": "dlg_s230_005",
-      "text": "네. 제 판단도 조사 대상이라는 건 압니다. 하지만 건조 조건의 제한 시험을 통과한 것뿐입니다.",
+      "text": "네. 그날 시험을 한 곳은 마른 노면이었어요.",
       "portraitAssetId": "chr_yun_uneasy",
       "phase": "pre"
     },
@@ -1057,7 +1057,7 @@
       "speakerId": "yun",
       "speaker": "윤해린",
       "textId": "dlg_s230_007",
-      "text": "재시험 전에 비가 왔습니다. 그때 남긴 기록에 운행 조건을 어떻게 바꿨는지 적혀 있어요.",
+      "text": "다음 점검 날에는 비가 왔어요. 그날 제가 남긴 최종 조치를 확인해 주세요.",
       "portraitAssetId": "chr_yun_uneasy",
       "phase": "pre"
     },
@@ -1527,7 +1527,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s411_002",
-      "text": "후속 기록에는 승인자가 박도윤이라고 되어 있습니다.",
+      "text": "처음 의견과 마지막 답변을 함께 보겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -1607,7 +1607,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s420_002",
-      "text": "그 과정에서 센서 상태 검증이 사라졌습니다.",
+      "text": "그 시간을 줄일 때 어떤 전제를 두셨습니까?",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -1817,7 +1817,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s450_002",
-      "text": "인수 확인만 있는 메일이 아니다. 회의에서 위험 내용을 확인한 발언까지 있다.",
+      "text": "수신자 명단에 이름이 있다. 실제로 어떤 내용까지 확인했을까?",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -1827,7 +1827,7 @@
       "speakerId": "meeting_log",
       "speaker": "회의 기록",
       "textId": "dlg_s450_003",
-      "text": "서지원: 중지·복귀 권고와 예외 대상을 확인했습니다. 추가 검증 전까지 현행 제한 운영을 유지하겠습니다.",
+      "text": "회의 발언과 결정 기록을 함께 제출합니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -1837,7 +1837,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s450_004",
-      "text": "구체적 위험을 모른 채 목표만 제시한 상황이 아니었다.",
+      "text": "권고를 읽은 사람과 결정을 내린 사람을 대조하자.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -1847,7 +1847,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s450_005",
-      "text": "하지만 이것만으로 고의를 말할 수도 없다. 인지하고도 유지한 관리 판단을 묻는다.",
+      "text": "인지한 위험과 그 뒤의 행동을 나눠서 기록하자.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2107,7 +2107,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s530_006",
-      "text": "원하시는 자료만 받겠습니다. 개인적인 기록은 사건 원인을 입증하는 데 필요하지 않습니다.",
+      "text": "원하시는 범위에서만 듣겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2117,7 +2117,7 @@
       "speakerId": "mira",
       "speaker": "정미라",
       "textId": "dlg_s530_007",
-      "text": "거의 다 왔다고 썼더라고요. 보내지는 못했지만요.",
+      "text": "말씀만 나눠도 괜찮습니다.",
       "portraitAssetId": "chr_mira_grief",
       "phase": "pre"
     },
@@ -2127,7 +2127,7 @@
       "speakerId": "narration",
       "speaker": "내레이션",
       "textId": "dlg_s530_008",
-      "text": "잠시 대화가 멈춘다. 다음을 누르기 전에는 장면을 넘기지 않는다.",
+      "text": "한동안 말이 없다. 정미라 씨가 사진을 손에 쥔 채 기다린다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2147,7 +2147,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s540_002",
-      "text": "초안에는 사후 재분석이라고 써 있었군요.",
+      "text": "초안과 승인본을 함께 보겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2167,7 +2167,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s540_004",
-      "text": "설명을 줄인 것과 다른 종류의 자료를 당시 판단처럼 보이게 만든 것은 다릅니다.",
+      "text": "어떤 설명이 어디에서 빠졌는지 대조하겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2187,7 +2187,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s540_006",
-      "text": "이 행위는 사고 이후의 일입니다. 제동 실패 원인과는 구분해 기록하겠습니다.",
+      "text": "사고가 난 다음 날, 발표문에는 어떤 변화가 있었을까?",
       "portraitAssetId": "",
       "phase": "pre"
     },

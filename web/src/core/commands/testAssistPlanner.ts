@@ -52,8 +52,14 @@ export function planTestAssist(index: ContentIndex, state: GameState): AssistPla
         command.targetId = region.regionId
         plan.commands.push(command)
       }
+      plan.commands.push({ ...make(CommandKinds.MarkObservation), targetId: 'signal', numeric: 17 })
       break
     case PuzzleTypes.StatementRefutation: {
+      const required = index.scene(puzzle.sceneId)?.requiredObservation
+      if (required) {
+        plan.commands.push({ ...make(CommandKinds.MarkObservation), targetId: required,
+          value: required === 'warning' ? 'warning_display' : 'conditional_approval' })
+      }
       const statement = make(CommandKinds.SelectStatement)
       statement.targetId = puzzle.targetStatementId
       plan.commands.push(statement)
@@ -214,11 +220,14 @@ export function planTestAssist(index: ContentIndex, state: GameState): AssistPla
     }
     case PuzzleTypes.ResponsibilityMatrix: {
       if (!puzzle.reportProofRequirements) return blocked(plan, 'missing_solution')
+      const existing = state.getDraft(puzzle.id, false)?.reportPlacements ?? []
       for (const proof of puzzle.reportProofRequirements) {
-        const place = make(CommandKinds.PlaceCard)
-        place.slot = proof.section
-        place.value = proof.item
-        plan.commands.push(place)
+        if (!existing.some((entry) => entry.item === proof.item && entry.section === proof.section)) {
+          const place = make(CommandKinds.PlaceCard)
+          place.slot = proof.section
+          place.value = proof.item
+          plan.commands.push(place)
+        }
         const select = make(CommandKinds.SelectEvidence)
         select.targetId = proof.item
         const set = firstSet(proof.sufficientEvidenceSets)

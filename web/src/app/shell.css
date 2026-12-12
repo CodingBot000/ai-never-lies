@@ -1,5 +1,6 @@
 .anl-boot {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -17,11 +18,35 @@
 
 .anl-shell {
   position: relative;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
+
+.anl-portrait-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(24px, var(--anl-safe-top)) 24px max(24px, var(--anl-safe-bottom));
+  background: radial-gradient(ellipse at center, #122b33, var(--anl-bg-deep) 75%);
+  text-align: center;
+}
+
+.anl-portrait-notice > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--anl-space-4);
+  max-width: 24rem;
+}
+
+.anl-portrait-notice svg { color: var(--anl-accent); }
+.anl-portrait-notice h1 { font-size: var(--anl-text-xl); line-height: 1.3; }
+.anl-portrait-notice p { color: var(--anl-text-muted); font-size: var(--anl-text-sm); }
 
 .anl-stage {
   position: relative;
@@ -80,7 +105,7 @@
 
 .anl-stage__main {
   position: absolute;
-  inset: 0;
+  inset: calc(var(--anl-top-safe) + var(--anl-safe-top)) var(--anl-safe-right) var(--anl-safe-bottom) var(--anl-safe-left);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -88,8 +113,8 @@
 
 .anl-hud {
   position: absolute;
-  top: calc(var(--anl-space-2) + env(safe-area-inset-top));
-  right: calc(var(--anl-space-3) + env(safe-area-inset-right));
+  top: calc(var(--anl-space-2) + var(--anl-safe-top));
+  right: calc(var(--anl-space-3) + var(--anl-safe-right));
   z-index: 40;
   display: flex;
   flex-wrap: wrap;
@@ -105,7 +130,7 @@
     font-size: var(--anl-text-xs);
   }
 
-  :root {
+  .anl-shell {
     --anl-hud-h: 44px;
     --anl-top-safe: 56px;
     --anl-dialogue-h: 46vh;
@@ -130,10 +155,12 @@
 
 .anl-goal {
   position: absolute;
-  top: 64px;
-  right: var(--anl-space-3);
+  top: calc(64px + var(--anl-safe-top));
+  right: calc(var(--anl-space-3) + var(--anl-safe-right));
   z-index: 40;
-  width: min(420px, calc(100vw - 24px));
+  width: min(420px, calc(100% - var(--anl-safe-left) - var(--anl-safe-right) - 24px));
+  max-height: calc(100% - var(--anl-safe-top) - var(--anl-safe-bottom) - 76px);
+  overflow: auto;
   padding: var(--anl-space-4);
   background: var(--anl-surface);
   border: 1px solid var(--anl-border-strong);
@@ -147,7 +174,7 @@
 .anl-toast {
   position: fixed;
   left: 50%;
-  bottom: var(--anl-space-5);
+  bottom: max(var(--anl-space-5), var(--anl-safe-bottom));
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
@@ -167,7 +194,7 @@
 
 @media (orientation: landscape) and (max-height: 520px) {
   .anl-toast {
-    left: var(--anl-space-3);
+    left: calc(var(--anl-space-3) + var(--anl-safe-left));
     transform: none;
     max-width: min(42vw, 420px);
     pointer-events: none;
@@ -184,7 +211,7 @@
   justify-items: center;
   align-items: safe center;
   overflow-y: auto;
-  padding: var(--anl-top-safe) var(--anl-space-5) var(--anl-space-4);
+  padding: 0 var(--anl-space-5) var(--anl-space-4);
 }
 
 .anl-transition__panel {
@@ -383,9 +410,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--anl-space-4);
-  padding: var(--anl-top-safe) var(--anl-space-5) var(--anl-space-4);
+  padding: 0 var(--anl-space-5) var(--anl-space-4);
   overflow-y: auto;
-  max-height: calc(100dvh - var(--anl-top-safe) - 24px);
+  max-height: 100%;
 }
 
 .anl-archive section h2 {
@@ -425,8 +452,8 @@
 
 @media (max-width: 900px) {
   .anl-hud {
-    left: var(--anl-space-2);
-    right: var(--anl-space-2);
+    left: calc(var(--anl-space-2) + var(--anl-safe-left));
+    right: calc(var(--anl-space-2) + var(--anl-safe-right));
   }
 
   .anl-stage__portrait {

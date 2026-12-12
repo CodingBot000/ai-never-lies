@@ -1,30 +1,33 @@
 /* ANL 디자인 토큰 — 00_MASTER_PLAN 4장 화면·연출 규칙 기준 */
 :root {
+  --anl-brass: #e1bd82;
+  --anl-serif: 'Nanum Myeongjo', serif;
+  --anl-action: linear-gradient(110deg, #eed2a1, #d7b074);
   /* 배경·표면 */
   --anl-bg-deep: #070b10;
-  --anl-bg: #0d141c;
+  --anl-bg: #101820;
   --anl-bg-raised: #16202b;
-  --anl-surface: rgba(16, 25, 34, 0.94);
-  --anl-surface-soft: rgba(22, 32, 43, 0.82);
+  --anl-surface: #10171e;
+  --anl-surface-soft: #172129;
   --anl-overlay: rgba(4, 8, 12, 0.72);
-  --anl-border: #2c3b4b;
-  --anl-border-strong: #3f5468;
+  --anl-border: #34414a;
+  --anl-border-strong: #52606a;
 
   /* 텍스트 */
-  --anl-text: #e9eff5;
-  --anl-text-muted: #a5b6c6;
-  --anl-text-faint: #74879a;
+  --anl-text: #f0e9db;
+  --anl-text-muted: #bdc6cb;
+  --anl-text-faint: #a5b0b5;
   --anl-text-inverse: #0d141c;
 
   /* 의미색: 청록=선택/정보, 주황=주의, 적색=모순/위험 */
-  --anl-accent: #35bfae;
-  --anl-accent-soft: rgba(53, 191, 174, 0.16);
-  --anl-accent-strong: #63dfd0;
-  --anl-warning: #e0913a;
+  --anl-accent: #8bd1c5;
+  --anl-accent-soft: #183438;
+  --anl-accent-strong: #a2e0d8;
+  --anl-warning: #f2c887;
   --anl-warning-soft: rgba(224, 145, 58, 0.16);
-  --anl-danger: #d95d55;
+  --anl-danger: #eb907b;
   --anl-danger-soft: rgba(217, 93, 85, 0.16);
-  --anl-focus: #8ed6ff;
+  --anl-focus: #a9c5e5;
 
   /* 글자 크기. html[data-text-size]로 100/125/150% 전환 */
   --anl-font-scale: 1;
@@ -45,14 +48,18 @@
   --anl-space-5: 24px;
   --anl-space-6: 32px;
   --anl-space-7: 48px;
-  --anl-radius-sm: 4px;
-  --anl-radius-md: 8px;
-  --anl-radius-lg: 14px;
+  --anl-radius-sm: 2px;
+  --anl-radius-md: 2px;
+  --anl-radius-lg: 3px;
   --anl-shadow-1: 0 2px 8px rgba(0, 0, 0, 0.35);
   --anl-shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45);
 
   /* 조작 영역: 표시 기준 44px 상당 */
   --anl-hit: 44px;
+  --anl-safe-left: env(safe-area-inset-left, 0px);
+  --anl-safe-right: env(safe-area-inset-right, 0px);
+  --anl-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --anl-safe-top: env(safe-area-inset-top, 0px);
 
   /* 상단 HUD·대화 영역 높이 예산 (모바일 가로에서 재정의) */
   --anl-hud-h: 56px;

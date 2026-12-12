@@ -17,8 +17,12 @@ export const CommandKinds = {
   ConnectNodes: 'ConnectNodes',
   RemoveEdge: 'RemoveEdge',
   SelectComparisonWindow: 'SelectComparisonWindow',
+  SwapRadarBlocks: 'SwapRadarBlocks',
+  MarkObservation: 'MarkObservation',
+  PredictCase: 'PredictCase',
   RunCounterfactualCase: 'RunCounterfactualCase',
   SubmitPuzzle: 'SubmitPuzzle',
+  SetReviewMode: 'SetReviewMode',
   ImportInvestigation: 'ImportInvestigation',
   SelectChoice: 'SelectChoice',
   ChooseBranch: 'ChooseBranch',
@@ -29,6 +33,7 @@ export const CommandKinds = {
   OpenHint: 'OpenHint',
   GoToScene: 'GoToScene',
   EnterScene: 'EnterScene',
+  FollowLead: 'FollowLead',
 } as const
 
 export type CommandType = (typeof CommandKinds)[keyof typeof CommandKinds]

@@ -2,18 +2,164 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "b_s130_restored",
+      "sceneId": "s130",
+      "groupId": "cg_s130",
+      "label": "복원한 장면 목록에서 검은 우산을 짚어 분석 대상을 묻는다",
+      "condition": [
+        {
+          "kind": "PuzzleSolved",
+          "id": "p01"
+        },
+        {
+          "kind": "TopicVisited",
+          "id": "s110_frames_restored"
+        }
+      ],
+      "correct": false,
+      "advances": false,
+      "dialogue": [
+        {
+          "speaker": "조사관",
+          "text": "이 프레임에 보이는 사람을 41%라고 발표하신 겁니까?"
+        },
+        {
+          "speaker": "한서진",
+          "text": "같은 장면인지는 분석팀이 확인할 수 있습니다. 분석에 사용한 자료와 이 장면을 대조해 달라고 전하겠습니다."
+        }
+      ],
+      "feedback": "",
+      "effects": [],
+      "nextSceneId": ""
+    },
+    {
+      "id": "b_s411_restored",
+      "sceneId": "s411",
+      "groupId": "cg_s411",
+      "label": "복원한 시험 색인을 제시하고 승인 조건의 이행 여부를 묻는다",
+      "condition": [
+        {
+          "kind": "PuzzleSolved",
+          "id": "p14"
+        },
+        {
+          "kind": "TopicVisited",
+          "id": "s430_index_restored"
+        }
+      ],
+      "correct": false,
+      "advances": false,
+      "dialogue": [
+        {
+          "speaker": "조사관",
+          "text": "제외된 이 조합이 승인 조건에 적힌 시험입니까?"
+        },
+        {
+          "speaker": "박도윤",
+          "text": "맞습니다. 조건은 달았지만 완료 자료를 확인하지 못했습니다. 검토 기록의 마지막 링크를 보시죠."
+        }
+      ],
+      "feedback": "",
+      "effects": [],
+      "nextSceneId": ""
+    },
+    {
+      "id": "b_s420_restored",
+      "sceneId": "s420",
+      "groupId": "cg_s420",
+      "label": "복원한 시험 색인에서 수동 해제 차량이 빠진 이유를 묻는다",
+      "condition": [
+        {
+          "kind": "PuzzleSolved",
+          "id": "p14"
+        },
+        {
+          "kind": "TopicVisited",
+          "id": "s430_index_restored"
+        }
+      ],
+      "correct": false,
+      "advances": false,
+      "dialogue": [
+        {
+          "speaker": "이재현",
+          "text": "수동 해제 차량은 개발 범위에서 빠져 있었습니다. 이 설계 문서에 전제가 적혀 있습니다."
+        },
+        {
+          "speaker": "조사관",
+          "text": "그 전제를 실제 배차 기록과 비교해 보겠습니다."
+        }
+      ],
+      "feedback": "",
+      "effects": [],
+      "nextSceneId": ""
+    },
+    {
+      "id": "b_s230_restored",
+      "sceneId": "s230",
+      "groupId": "cg_s230",
+      "label": "복원한 전송 기록을 제시하고 같은 경고가 있었는지 묻는다",
+      "condition": [
+        { "kind": "PuzzleSolved", "id": "p07" },
+        { "kind": "TopicVisited", "id": "s220_radar_restored" }
+      ],
+      "correct": false,
+      "advances": false,
+      "dialogue": [
+        { "speaker": "윤해린", "text": "물체를 감지한 순간에 센서가 자기 신호를 믿을 수 없다고 표시했네요. 사고 전날 빗속에서 점검했을 때도 빈 차로에 물체가 잡혔어요." },
+        { "speaker": "윤해린", "text": "그날 아침 9시 14분에 운행을 중지했어요. 이 기록을 보세요. 그 뒤에 누가 차를 다시 내보냈는지 저도 궁금합니다." }
+      ],
+      "feedback": "",
+      "effects": [{ "kind": "GrantEvidence", "id": "ev17" }],
+      "nextSceneId": ""
+    },
+    {
+      "id": "b_s210_restored",
+      "sceneId": "s210",
+      "groupId": "cg_s210",
+      "label": "복원한 전송 기록을 제시하고 유효하지 않은 신호의 경로를 묻는다",
+      "condition": [
+        { "kind": "PuzzleSolved", "id": "p07" },
+        { "kind": "TopicVisited", "id": "s220_radar_restored" }
+      ],
+      "correct": false,
+      "advances": false,
+      "dialogue": [
+        { "speaker": "박도윤", "text": "R-09와 INVALID가 같이 왔군요. 뒤차가 있다고 보고한 바로 그 순간에 센서도 경고를 보냈어요." },
+        { "speaker": "박도윤", "text": "여기 실행 구조를 보시죠. 후방 신호는 위험 점수로 바뀌어 제동 조정기로 갑니다. 도중에 경고를 확인했는지는 실행 기록과 대조해 봐야 합니다." }
+      ],
+      "feedback": "",
+      "effects": [{ "kind": "GrantEvidence", "id": "ev11" }],
+      "nextSceneId": ""
+    },
+    {
       "id": "b_s210_crosscheck",
       "sceneId": "s210",
       "groupId": "cg_s210",
-      "label": "두 영상과 다른 후방 입력의 출처를 묻는다",
+      "label": "대조 기록을 제시하고 제동에 쓰인 신호를 묻는다",
       "condition": [{ "kind": "PuzzleSolved", "id": "p07" }],
       "correct": false,
       "advances": false,
       "dialogue": [
-        { "speaker": "박도윤", "text": "영상과 다른 값이 조정기에 들어갔다면, 그 값이 어디에서 왔고 어느 단계에서 사용됐는지 따라가 봐야 합니다." }
+        { "speaker": "박도윤", "text": "두 영상에 뒤차가 보이지 않는군요. 이 실행 기록에서 조정기가 그 순간 어떤 신호를 받았는지 확인해 보세요." }
       ],
       "feedback": "",
-      "effects": [],
+      "effects": [{ "kind": "GrantEvidence", "id": "ev10" }],
+      "nextSceneId": ""
+    },
+    {
+      "id": "b_s230_crosscheck",
+      "sceneId": "s230",
+      "groupId": "cg_s230",
+      "label": "대조 기록을 제시하고 이전 정비 경고를 묻는다",
+      "condition": [{ "kind": "PuzzleSolved", "id": "p07" }],
+      "correct": false,
+      "advances": false,
+      "dialogue": [
+        { "speaker": "윤해린", "text": "이 센서가 빈 차로에서 물체를 잡은 적이 있어요. 사고 열하루 전에 올라온 첫 경고 기록입니다." }
+      ],
+      "feedback": "",
+      "effects": [{ "kind": "GrantEvidence", "id": "ev15" }],
       "nextSceneId": ""
     },
     {
@@ -42,7 +188,7 @@
       "dialogue": [
         {
           "speaker": "조정우",
-          "text": "기록 보존과 원인 조사입니다. 압수·기소·형사판결을 플레이어가 즉석에서 실행하는 게임은 아닙니다."
+          "text": "우리가 맡은 건 기록을 보존하고 사고 원인을 밝히는 일입니다. 압수나 기소, 형사판결은 우리 권한 밖입니다."
         }
       ],
       "feedback": "",
@@ -286,7 +432,8 @@
         {
           "speaker": "조사관",
           "text": "이 사진과 문장만 기록하겠습니다. 다른 개인 자료는 요청하지 않겠습니다."
-        }
+        },
+        { "speaker": "정미라", "text": "거의 다 왔다고 썼더라고요. 보내지는 못했지만요." }
       ],
       "feedback": "",
       "effects": [

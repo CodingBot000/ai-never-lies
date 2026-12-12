@@ -5,6 +5,7 @@ import { CommandKinds, Origins, ResultStatus } from '../../src/core/commands/com
 import { planTestAssist } from '../../src/core/commands/testAssistPlanner'
 import { FrozenIds } from '../../src/core/content/frozenIds'
 import { HintService } from '../../src/core/hints/hintService'
+import { RECORDS, recoveryHint } from '../../src/core/puzzles/radarRecovery'
 import { Phases } from '../../src/core/state/gameState'
 import { GameState } from '../../src/core/state/gameState'
 import { computeContainRect, tryRegionLocalPoint } from '../../src/shared/assets/regionMath'
@@ -12,6 +13,8 @@ import { SaveService, saveKeyFor } from '../../src/shared/save/saveService'
 import { Diag } from '../../src/shared/diagnostics'
 import {
   countOf,
+  advanceUntilChoiceOrInteraction,
+  finishScene,
   ensureHubActive,
   ensureInteraction,
   expectAccepted,
@@ -32,6 +35,38 @@ function newSaves(): SaveService {
 }
 
 describe('SV — 저장·복원', () => {
+  it.each(Object.values(RECORDS))('$scene 복원 도중 저장하고 해당 면담에서 기록을 제시한다', (record) => {
+    const index = loadTestContent()
+    const session = new GameSession(index, newSaves(), CONTENT_VERSION, '')
+    session.newGame()
+    const swap = () => {
+      const draft = session.state.getDraft(record.puzzle, false)
+      const hint = recoveryHint(draft?.radarGrid ?? record.grid, draft?.radarFields ?? '')
+      if (!hint) throw new Error('no move for the remaining fields')
+      return session.execute(CommandKinds.SwapRadarBlocks, { targetId: String(hint[0]), numeric: hint[1] })
+    }
+    ensureInteraction(session.dispatcher, session.state, record.puzzle)
+    expect(swap().status).toBe(ResultStatus.Rejected)
+    solvePuzzle(session.dispatcher, session.state, record.puzzle)
+    finishScene(session.dispatcher, session.state)
+    expectAccepted(swap())
+    const board = session.state.getDraft(record.puzzle, false)?.radarGrid
+    expect(session.loadGame('autosave').loaded).toBe(true)
+    expect(session.state.getDraft(record.puzzle, false)?.radarGrid).toBe(board)
+    expect(session.state.isTopicVisited(record.topic)).toBe(false)
+    for (let i = 0; i < 2 && !session.state.isTopicVisited(record.topic); i++) expectAccepted(swap())
+    expect(session.state.isTopicVisited(record.topic)).toBe(true)
+    expect(session.execute(CommandKinds.SwapRadarBlocks, { targetId: '0', numeric: 5 }).reasonCode).toBe('recovery_unavailable')
+    const interview = record.scene === 's110' ? 's130' : record.scene === 's220' ? 's230' : 's420'
+    expectAccepted(session.execute(CommandKinds.ContinueScene))
+    expectAccepted(session.execute(CommandKinds.EnterScene, { targetId: interview }))
+    advanceUntilChoiceOrInteraction(session.dispatcher, session.state)
+    expectAccepted(session.execute(CommandKinds.ChooseBranch, { targetId: 'b_' + interview + '_restored' }))
+    expect(session.loadGame('autosave').loaded).toBe(true)
+    expect(session.state.phase).toBe(Phases.BranchDialogue)
+    expect(session.state.branchResponseId).toBe('b_' + interview + '_restored')
+  })
+
   it.each(['s130', 's340', 's700'])('%s의 구형 조기 종료 저장에서 필수 선택으로 복귀한다', (sceneId) => {
     const index = loadTestContent()
     const saves = newSaves()

@@ -1,4 +1,5 @@
 import type { AppSettings, TextSpeed } from '../../app/settings'
+import './settings.css'
 
 interface SettingsPanelProps {
   settings: AppSettings
@@ -15,6 +16,20 @@ const TEXT_SPEED_LABELS: Record<TextSpeed, string> = {
 export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
   return (
     <div className="anl-settings">
+      <fieldset className="anl-settings__group">
+        <legend>소리</legend>
+        <label className="anl-settings__check">
+          <input type="checkbox" checked={settings.muted} onChange={(event) => onChange({ muted: event.target.checked })} />
+          전체 음소거
+        </label>
+        {(['musicVolume', 'effectVolume'] as const).map((key) =>
+          <label key={key} className="sound-level">
+            <span>{key === 'musicVolume' ? '배경음악' : '효과음·환경음'}</span>
+            <input type="range" min={0} max={100} value={settings[key]} disabled={settings.muted}
+              onChange={(event) => onChange({ [key]: event.currentTarget.valueAsNumber })} />
+            <span>{settings[key]}%</span>
+          </label>)}
+      </fieldset>
       <fieldset className="anl-settings__group">
         <legend>대사 출력 속도</legend>
         <div className="anl-settings__options">

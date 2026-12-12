@@ -5,11 +5,19 @@ import { allConditionsMet } from '../../core/conditions/conditionEvaluator'
 import { isAutomaticFamilyIntroduction } from '../../core/conditions/branchProgress'
 import { Phases } from '../../core/state/gameState'
 import { resolveCurrentLine } from './dialogueModel'
+import { BranchInvestigation } from '../investigation/SceneInvestigation'
+import { ReplyEvidence } from '../investigation/EvidenceTrail'
 import './dialogue.css'
+
+const roles: Record<string, string> = {
+  강나리: '승객', 정미라: '유족', 박도윤: '제동 담당', 윤해린: '정비 담당',
+  최민규: '운영팀장', 조정우: '위원장', 한서진: '회사 측', 이재현: '성능 최적화 책임자',
+}
 
 interface DialogueLayerProps {
   api: GameSessionApi
   settings: AppSettings
+  paused: boolean
   transient: { speaker: string; text: string }[]
   consumeTransient: () => void
 }
@@ -21,14 +29,16 @@ const SPEED_MS: Record<AppSettings['textSpeed'], number> = {
   instant: 0,
 }
 
-export function DialogueLayer({ api, settings, transient, consumeTransient }: DialogueLayerProps) {
+export function DialogueLayer({ api, settings, paused, transient, consumeTransient }: DialogueLayerProps) {
   const { session, index, run } = api
   const state = session?.state
   const line = session && index && state ? resolveCurrentLine(state, index, transient) : null
   const [revealed, setRevealed] = useState(0)
   const timerRef = useRef<number | null>(null)
+  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (box.current) box.current.scrollTop = 0
     setRevealed(0)
     const text = line?.text ?? ''
     if (!line) return
@@ -50,9 +60,39 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
     return () => {
       if (timerRef.current !== null) window.clearInterval(timerRef.current)
     }
-  }, [line?.text, line?.speaker, settings.textSpeed, settings.reducedMotion])
+  }, [state?.currentSceneId, state?.phase, state?.dialogueCursor, line?.text, line?.speaker, settings.textSpeed, settings.reducedMotion])
 
   const complete = line !== null && revealed >= line.text.length
+  const auto = settings.autoAdvance && !paused && !line?.transient &&
+    (state?.phase === Phases.PreDialogue || state?.phase === Phases.PostDialogue || state?.phase === Phases.BranchDialogue)
+
+  useEffect(() => {
+    const panel = box.current
+    if (!auto || !complete || !line || !panel || !state) return
+    const { currentSceneId, phase, dialogueCursor } = state
+    const delay = 2000 + line.text.length * 90
+    let timer: number | undefined
+    // 긴 대사는 끝까지 읽을 수 있을 때부터 기다린다.
+    const schedule = (): void => {
+      window.clearTimeout(timer)
+      if (document.hidden || panel.scrollHeight - panel.scrollTop > panel.clientHeight + 1) return
+      timer = window.setTimeout(() => {
+        if (document.hidden || panel.closest('[inert]') || document.querySelector('[role="dialog"]')) return
+        if (state.currentSceneId !== currentSceneId || state.phase !== phase || state.dialogueCursor !== dialogueCursor) return
+        run('AdvanceDialogue')
+      }, delay)
+    }
+    schedule()
+    panel.addEventListener('scroll', schedule)
+    document.addEventListener('visibilitychange', schedule)
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.clearTimeout(timer)
+      panel.removeEventListener('scroll', schedule)
+      document.removeEventListener('visibilitychange', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [auto, complete, line?.text, state, state?.currentSceneId, state?.phase, state?.dialogueCursor, run])
 
   const advance = (): void => {
     if (!session || !state) return
@@ -103,8 +143,9 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
     <div className="anl-dialogue" onClick={advance} role="presentation">
       {hasDialogue && line ? (
         <>
-          <div className="anl-dialogue__box">
-            <p className="anl-dialogue__speaker">{line.speaker || '내레이션'}</p>
+          <div className="anl-dialogue__box" ref={box}>
+            {state.phase === Phases.BranchDialogue && <ReplyEvidence state={state} index={index} />}
+            <p className="anl-dialogue__speaker">{line.speaker || '내레이션'}{roles[line.speaker] && <small>{roles[line.speaker]}</small>}</p>
             <p className="anl-dialogue__text" aria-live="polite">
               {line.text.slice(0, revealed)}
             </p>
@@ -132,14 +173,16 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
         </button>
       ) : null}
       {showBranches ? (
-        <div className="anl-dialogue__choices" role="group" aria-label="선택지">
+        <div className="anl-dialogue__choices" role="group" aria-label="선택지" onClick={(event) => event.stopPropagation()}>
+          <BranchInvestigation state={state} api={api} index={index} />
           {state.currentSceneId === 's550' ? (
             <p className="anl-muted">
               선택 조사 · 승객 보충 면담 {state.isSceneCompleted('s520') ? '완료' : '생략'} ·
               유족 면담 {state.isSceneCompleted('s530') ? '완료' : '생략'}
             </p>
           ) : null}
-          {branches.map((branch) => (
+          {branches.filter((branch) => !state.isSceneCompleted(state.currentSceneId) ||
+            (!branch.visited && index.branch(branch.id)?.condition.length)).map((branch) => (
             <button
               key={branch.id}
               type="button"
@@ -168,7 +211,8 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
                 run('ContinueScene')
               }}
             >
-              계속
+              {state.isSceneCompleted(state.currentSceneId) ? '질문 마치기' :
+                ['s210','s230'].includes(state.currentSceneId) ? '자료를 인계받고 조사 계속' : '계속'}
             </button>
           ) : (
             <p className="anl-muted">진행에 필요한 항목을 선택하세요.</p>
