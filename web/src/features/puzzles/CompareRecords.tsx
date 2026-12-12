@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { GameSessionApi } from '../../app/useGameSession'
 import type { PuzzleDefinitionDto } from '../../core/content/dto'
 import { EvidenceImage } from '../../shared/assets/EvidenceImage'
@@ -115,16 +114,17 @@ export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: P
 }
 
 export function ExposureTable({ api }: { api: GameSessionApi }) {
-  const [compare, setCompare] = useState(false)
   const { session, index } = api
   if (!session || !index) return null
+  const compare = session.state.getDraft('p10', false)?.comparisonWindowId === 'exposure'
   return <section className="case-paper">
     <strong>90일간 수동 해제 · 47대</strong>
     <div className="fleet" aria-label="47대 중 사고 1대, 사고 없음 46대">
       {Array.from({length: 47}, (_, i) => <i key={i} />)}
     </div>
     <p>사고 1대　·　사고 없음 46대</p>
-    <button className="anl-button" type="button" aria-pressed={compare} onClick={() => setCompare(!compare)}>
+    <button className="anl-button" type="button" aria-pressed={compare}
+      onClick={() => api.run('SelectComparisonWindow', { targetId: compare ? '' : 'exposure' })}>
       사고 조건 겹쳐 보기
     </button>
     {compare && <p className="case-observation">결함 센서 + 강우 + 새 제어기 + 보행자 긴급상황<br />네 조건을 함께 겪은 횟수 · 미집계</p>}

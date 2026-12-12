@@ -74,6 +74,29 @@ for (const passengerFirst of [false, true]) {
   })
 }
 
+test('승객 영상을 먼저 확보해도 회사에 나중에 제시할 수 있다', async ({ page }) => {
+  await jumpTo(page, 's120')
+  await drain(page)
+  await jumpTo(page, 's130')
+  await drain(page)
+  await branch(page, 'b_s130_origin').click()
+  await drain(page)
+  const notebook = page.getByRole('dialog', { name: '수첩' })
+  const read = () => page.getByRole('button', { name: '수첩', exact: true }).click()
+  await read()
+  await expect(notebook).not.toContainText('면담 뒤 휴대전화 영상을 확보했다')
+  await expect(notebook).toContainText('승객에게 받은 영상은 아직 제시하지 않았다')
+  await notebook.getByRole('button', { name: '닫기' }).click()
+  await page.locator('[data-action="continue-scene"]').click()
+  await drain(page)
+  await page.locator('[data-scene-id="s130"]').click()
+  await branch(page, 'b_s130_warning').click()
+  await drain(page)
+  await read()
+  await expect(notebook).toContainText('원본을 요청한 뒤 차내 경고를 제시함')
+  await expect(notebook).not.toContainText('차내 경고를 먼저 제시함')
+})
+
 test('가로 844×390에서 세 증거 중 한 개를 교체하고 제출한다', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await jumpTo(page, 's020')

@@ -36,6 +36,59 @@ async function load(page: Page) {
   await page.getByRole('button', { name: '불러오기' }).first().click()
 }
 
+for (const id of ['p08', 'p10', 'p11']) {
+  test(id + ' 보조 비교를 바꿔도 새로고침 뒤 같은 위치에서 이어간다', async ({ page }) => {
+    await resume(page, id)
+    const puzzle = page.locator('[data-puzzle-id="' + id + '"]')
+    const toggle = page.getByRole('button', { name: '사고 조건 겹쳐 보기' })
+    const slider = puzzle.getByRole('slider')
+    if (id === 'p08') {
+      for (const ev of index.puzzle(id)!.orderedIds) await puzzle.locator('[data-value="' + ev + '"]').click()
+      await slider.press('ArrowRight')
+    } else if (id === 'p10') {
+      await toggle.click()
+    } else {
+      await page.getByRole('button', { name: '처리 순서 겹치기', exact: true }).click()
+      await slider.press('ArrowLeft')
+    }
+    await page.reload()
+    await load(page)
+    if (id === 'p10') {
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await expect(puzzle).toContainText('함께 겪은 횟수 · 미집계')
+      await toggle.click()
+    } else {
+      await expect(slider).toHaveValue(id === 'p08' ? '1' : '99')
+      await slider.press('Home')
+    }
+    await page.reload()
+    await load(page)
+    if (id === 'p10') await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    else await expect(slider).toHaveValue('0')
+  })
+}
+
+test('버전 비교 막대를 놓는 순간에만 새 위치를 저장한다', async ({ page }) => {
+  await resume(page, 'p11')
+  const slider = page.getByRole('slider', { name: '두 버전의 처리 순서 겹치기' })
+  await slider.scrollIntoViewIfNeeded()
+  const rect = (await slider.boundingBox())!
+  const y = rect.y + rect.height / 2
+  const saved = () => page.evaluate(key => localStorage.getItem(key), saveKeyFor('autosave'))
+  const before = await saved()
+  await page.mouse.move(rect.x + 7, y)
+  await page.mouse.down()
+  await page.mouse.move(rect.x + rect.width * 0.7, y, { steps: 8 })
+  const value = await slider.inputValue()
+  expect(Number(value)).toBeGreaterThan(50)
+  expect(await saved()).toEqual(before)
+  await page.mouse.up()
+  expect(await saved()).not.toEqual(before)
+  await page.reload()
+  await load(page)
+  await expect(slider).toHaveValue(value)
+})
+
 test.describe('작은 가로 화면의 면담', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 320 } })
 

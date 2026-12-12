@@ -29,22 +29,34 @@ export function investigationNotes(state: GameState, index: ContentIndex): { tit
   for (const [key, title, detail] of observations) {
     if (state.getBranchValue(key)) notes.push({ title, detail })
   }
-  const companyRequested = state.isTopicVisited('b_s130_origin')
+  const request = state.visitedTopics.indexOf('b_s130_origin')
+  const warning = state.visitedTopics.indexOf('b_s130_warning')
   const passengerVisit = state.visitedScenes.indexOf('s120')
   const companyVisit = state.visitedScenes.indexOf('s130')
-  if (companyRequested && state.getBranchValue('s130_warning_presented') === 'true' &&
-      passengerVisit >= 0 && passengerVisit < companyVisit && state.owns('ev05')) {
-    notes.push({ title: '회사 면담 · 차내 경고를 먼저 제시함', detail: '경고가 켜졌다는 사실을 확인했다. 당시 무엇을 인식했는지는 요청한 원본 기록과 출처를 대조한다.' })
-  } else if (companyRequested) {
+  if (warning >= 0 || state.getBranchValue('s130_warning_presented') === 'true') {
+    // 방문 순서와 질문 순서는 다를 수 있다. 순서가 없는 과거 저장에는 선후를 덧붙이지 않는다.
+    const title = warning < 0 ? '차내 경고를 제시함' :
+      request < 0 || warning < request ? '차내 경고를 먼저 제시함' : '원본을 요청한 뒤 차내 경고를 제시함'
     notes.push({
-      title: '회사 면담 · 원본과 출처부터 요청함',
-      detail: state.owns('ev05')
-        ? '면담 뒤 휴대전화 영상을 확보했다. 차내 경고가 있었지만 어떤 대상을 인식했는지는 원본 기록으로 확인한다.'
-        : '발표 분석표가 만들어진 조건과 당시 차 안의 반응을 별도로 확인한다. 승객이 본 자료는 아직 확보하지 못했다.',
+      title: '회사 면담 · ' + title,
+      detail: request < 0
+        ? '한서진은 경고만으로 인식 대상을 알 수 없다고 답했다. 원본 판단 기록과 보고서의 생성 조건을 요청하자.'
+        : '한서진은 경고만으로 인식 대상을 알 수 없다고 답했다. 원본 판단 기록과 보고서의 생성 조건을 요청했다.',
     })
+  } else if (request >= 0) {
+    let detail = '발표 분석표가 만들어진 조건과 당시 차 안의 반응을 별도로 확인한다. 승객이 본 자료는 아직 확보하지 못했다.'
+    if (state.owns('ev05')) {
+      detail = companyVisit >= 0 && companyVisit < passengerVisit
+        ? '면담 뒤 휴대전화 영상을 확보했다. 차내 경고는 한서진에게 제시하지 않았다.'
+        : '승객에게 받은 영상은 아직 제시하지 않았다. 한서진에게 원본 판단 기록과 보고서의 생성 조건을 요청했다.'
+    }
+    notes.push({ title: '회사 면담 · 원본과 출처부터 요청함', detail })
   }
   if (state.isTopicVisited('b_s210_crosscheck')) {
     notes.push({ title: '제동 경로 · 영상과 입력을 교차 확인함', detail: '두 영상에서 접근 차량이 확인되지 않았다. 조정기가 사용한 후방 입력의 출처를 확인할 필요가 있다.' })
+  }
+  if (state.isTopicVisited('b_s230_crosscheck')) {
+    notes.push({ title: '정비실 · 대조 기록을 제시함', detail: '윤해린에게 두 영상을 보여 주고 사고 11일 전의 첫 정비 경고를 확인했다.' })
   }
   if (state.isTopicVisited('b_s220_trace')) {
     notes.push({ title: '후방 기록 · 실행 경로부터 확인함', detail: '후방 입력이 제동 한계에 반영됐으므로 영상이 그 입력을 뒷받침하는지 비교한다.' })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ScreenProps } from '../types'
 import type { EvidenceDefinitionDto, PuzzleDefinitionDto, PuzzleDraftDto, RegionDto } from '../../core/content/dto'
 import type { ContentIndex } from '../../core/content/contentIndex'
@@ -373,7 +373,7 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
         </ol>
         {placed.length > 0 && !ordered && <p role="status">먼저 놓인 순서가 맞는지 확인하세요. 다시 누르면 해당 기록만 뺄 수 있어요.</p>}
         <Sources state={session.state} index={index} ids={placed} />
-        {ordered && complete && maintenance && <PermitReview />}
+        {ordered && complete && maintenance && <PermitReview api={api} />}
         {ordered && complete && !maintenance && <p className="case-observation">
           설치 해시 일치 · 수동 해제 차량 제외 미구현 · 조합 시험 보류
         </p>}
@@ -387,14 +387,46 @@ function OrderingWidget({ api, puzzle, index, feedback }: WidgetProps & { index:
   )
 }
 
-function PermitReview() {
-  const [day, setDay] = useState(0)
+// 드래그 중에는 미리 보기만 갱신하고, 손을 떼거나 키보드로 선택했을 때 저장한다.
+function useComparisonRange(api: ScreenProps['api'], id: string, max: number) {
+  const saved = Number(api.session?.state.getDraft(id, false)?.comparisonWindowId || 0)
+  const position = Number.isInteger(saved) && saved >= 0 && saved <= max ? saved : 0
+  const slider = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<number | null>(null)
+  const { run } = api
+  const commit = useCallback((value: number) => {
+    setPreview(null)
+    if (value !== position) run('SelectComparisonWindow', { targetId: value ? String(value) : '' })
+  }, [position, run])
+  // 네이티브 change는 WebKit에서도 드래그가 끝날 때 발생한다.
+  useEffect(() => {
+    const element = slider.current
+    if (!element) return
+    const save = () => commit(element.valueAsNumber)
+    element.addEventListener('change', save)
+    return () => element.removeEventListener('change', save)
+  }, [id, commit])
+  return {
+    commit,
+    input: {
+      ref: slider,
+      min: 0,
+      max,
+      value: preview ?? position,
+      onInput: (event: React.FormEvent<HTMLInputElement>) => setPreview(event.currentTarget.valueAsNumber),
+      onPointerCancel: () => setPreview(null),
+    },
+  }
+}
+
+function PermitReview({ api }: Pick<ScreenProps, 'api'>) {
+  const { input, commit } = useComparisonRange(api, 'p08', 3)
+  const day = input.value
   const stamps = ['10월 7일 · 운행중지', '10월 9일 · 건조한 낮에 한정', '10월 17일 · 비가 오자 승인 철회', '10월 18일 · 야간 강우']
   return <section className="case-paper">
     <strong>{stamps[day]}</strong>
-    <input type="range" min={0} max={3} value={day} aria-label="운행 조건 날짜"
-      onChange={(event) => setDay(event.currentTarget.valueAsNumber)} />
-    <button className="anl-button" type="button" onClick={() => setDay(3)}>사고 당일로 넘기기</button>
+    <input type="range" {...input} aria-label="운행 조건 날짜" />
+    <button className="anl-button" type="button" onClick={() => commit(3)}>사고 당일로 넘기기</button>
     {day === 3 && <p>마지막 정비 도장은 전날 09:14에 찍혔습니다.</p>}
   </section>
 }
@@ -413,11 +445,12 @@ const CHOICE_OPTIONS: Record<string, string[]> = {
 function ChoiceWidget({ api, puzzle, feedback }: WidgetProps) {
   const { session, index, run } = api
   const [picker, setPicker] = useState(false)
-  const [overlay, setOverlay] = useState(0)
+  const { input, commit } = useComparisonRange(api, puzzle.id, 100)
   if (!session || !index) return null
   const draft = session.state.getDraft(puzzle.id, false)
 
   if (puzzle.type === 'diff_select') {
+    const overlay = input.value
     return (
       <div className="anl-puzzle anl-puzzle--diff" data-puzzle-id={puzzle.id} data-puzzle-type={puzzle.type}>
         <PuzzleHeader api={api} puzzle={puzzle} />
@@ -428,9 +461,8 @@ function ChoiceWidget({ api, puzzle, feedback }: WidgetProps) {
               <strong>3.5</strong><span>충돌임박 확인</span><span className="version-gap">{overlay >= 90 ? '대기·검증 생략' : '빈 구간'}</span><span>후방 위험 비교</span>
             </div>
           </div>
-          <input aria-label="두 버전의 처리 순서 겹치기" type="range" min={0} max={100} value={overlay}
-            onChange={(event) => setOverlay(event.currentTarget.valueAsNumber)} />
-          <button type="button" className="anl-button" onClick={() => setOverlay(overlay ? 0 : 100)}>
+          <input aria-label="두 버전의 처리 순서 겹치기" type="range" {...input} />
+          <button type="button" className="anl-button" onClick={() => commit(overlay ? 0 : 100)}>
             {overlay ? '나란히 보기' : '처리 순서 겹치기'}
           </button>
           <p>처리 시간 118ms → 97ms · 줄어든 구간을 찾고 그 원인을 연결하세요.</p>
