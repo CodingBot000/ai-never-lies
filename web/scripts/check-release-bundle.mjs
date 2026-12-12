@@ -68,12 +68,25 @@ try {
   const end = worker.indexOf('\n\nself.addEventListener', start)
   if (start < 0 || end < 0) throw new Error('precache 목록을 찾을 수 없음')
   const resources = JSON.parse(worker.slice(start + prefix.length, end))
-  if (!Array.isArray(resources) || resources.length !== 73) {
-    throw new Error(`precache 파일 수 ${Array.isArray(resources) ? resources.length : 'invalid'} != 73`)
+  const expected = new Set(files.filter(file => file !== workerPath).map(file => {
+    const path = relative(distDir, file).replaceAll('\\', '/')
+    return path === 'index.html' ? './' : './' + path
+  }))
+  if (!Array.isArray(resources) || resources.length !== expected.size || new Set(resources).size !== expected.size)
+    throw new Error('선캐시 중복 또는 누락')
+  for (const path of resources) {
+    if (!expected.has(path)) throw new Error('배포 파일과 다른 선캐시 경로 ' + path)
   }
+  const uiAssets = ['fonts/NanumMyeongjo-korean.woff2', 'fonts/NanumMyeongjo-latin.woff2',
+    'fonts/NanumMyeongjo-OFL.txt', 'icons/Lucide-LICENSE.txt',
+    ...readdirSync(join(root, 'public/icons')).filter(name => name.endsWith('.svg')).map(name => 'icons/' + name)]
+  for (const path of uiAssets) {
+    if (!expected.has('./' + path)) throw new Error('UI 자산 누락 ' + path)
+  }
+  if (expected.size !== 73 + uiAssets.length) throw new Error('기존 1화 선캐시 구성 변경')
   if (!worker.includes('ignoreVary: true')) throw new Error('폰트 Vary 캐시 대응 누락')
   if (worker.includes('skipWaiting')) throw new Error('열린 탭 캐시를 깨뜨리는 skipWaiting 사용')
-  console.log('PASS: 서비스워커 73개 선캐시·안전한 업데이트 수명주기 확인')
+  console.log('PASS: 서비스워커 ' + expected.size + '개 선캐시·안전한 업데이트 수명주기 확인')
 } catch (error) {
   console.error(`FAIL: 서비스워커 릴리스 계약 위반: ${String(error)}`)
   failures += 1
