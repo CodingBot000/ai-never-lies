@@ -6,7 +6,7 @@
 }
 .anl-transition__panel h1 { font-size: var(--anl-text-xl); letter-spacing: -.03em; }
 .anl-transition__actions { justify-content: flex-end; }
-.case-review-button { position: absolute; left: 3%; top: var(--anl-top-safe); z-index: 32; }
+.case-review-button { position: absolute; left: calc(3% + var(--anl-safe-left)); top: calc(var(--anl-top-safe) + var(--anl-safe-top)); z-index: 32; }
 .case-paper, .case-observation, .case-leads > details {
   background: #111f2c;
   border: 1px solid var(--anl-border);
@@ -48,7 +48,7 @@
 .case-revision { display: grid; font-weight: bold; }
 .case-revision > div { grid-area: 1/1; padding: 16px; border-radius: 5px; background: #1b3842; }
 .case-revision > div + div { background: #39465a; }
-.anl-dialogue__choices { max-height: calc(100dvh - var(--anl-top-safe) - 20px); overflow: auto; }
+.anl-dialogue__choices { max-height: calc(100dvh - var(--anl-safe-top) - var(--anl-safe-bottom) - var(--anl-top-safe) - 20px); overflow: auto; }
 .anl-dialogue__choices > :is(.case-leads,.case-controls,.case-sources,.case-observation) { grid-column: 1 / -1; }
 .anl-dialogue__choices > .case-sources { display: flex; flex-wrap: wrap; gap: 16px; }
 .anl-dialogue__choices > .case-sources details + details { border: 0; }
@@ -102,8 +102,8 @@
 .anl-dialogue__box:has(.reply-evidence) { padding-right: min(140px, 20vw); }
 .anl-branch-pin {
   position: fixed;
-  left: max(16px, 3vw);
-  top: var(--anl-top-safe);
+  left: calc(max(16px, 3vw) + var(--anl-safe-left));
+  top: calc(var(--anl-top-safe) + var(--anl-safe-top));
   max-width: min(70vw, 480px);
   padding: 10px 16px;
   background: #091c22ed;

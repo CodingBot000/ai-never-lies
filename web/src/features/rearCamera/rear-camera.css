@@ -68,7 +68,7 @@
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  padding-top: var(--anl-top-safe);
+  padding-top: 0;
   background: linear-gradient(180deg, rgba(9, 15, 22, 0.84), rgba(9, 15, 22, 0.97) 91%);
 }
 

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-const PORTRAIT_QUERY = '(orientation: portrait) and (max-width: 1024px)'
+const PORTRAIT_QUERY = '(orientation: portrait) and (max-width: 1024px) and (any-pointer: coarse)'
 
-/** 세로(portrait) 모바일에서 가로 전환을 안내한다. */
-export function PortraitNotice() {
+export function usePortraitNotice() {
+  const restoreFocus = useRef<HTMLElement | null>(null)
   const [portrait, setPortrait] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -14,45 +14,53 @@ export function PortraitNotice() {
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const media = window.matchMedia(PORTRAIT_QUERY)
-    const onChange = (): void => setPortrait(media.matches)
+    const onChange = (): void => {
+      if (media.matches && document.activeElement instanceof HTMLElement) {
+        restoreFocus.current = document.activeElement
+      }
+      setPortrait(media.matches)
+    }
+    onChange()
     media.addEventListener('change', onChange)
     return () => media.removeEventListener('change', onChange)
   }, [])
 
-  if (!portrait) return null
+  useEffect(() => {
+    if (!portrait) {
+      restoreFocus.current?.focus({ preventScroll: true })
+      restoreFocus.current = null
+    }
+  }, [portrait])
+  return portrait
+}
+
+export function PortraitNotice() {
+  const [manual, setManual] = useState(() => typeof window.screen.orientation?.lock !== 'function')
+
+  const startLandscape = async (): Promise<void> => {
+    try {
+      if (document.fullscreenEnabled && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen()
+      }
+      await window.screen.orientation.lock('landscape')
+    } catch {
+      setManual(true)
+    }
+  }
+
   return (
     <div className="anl-portrait-notice" role="alert">
       <div>
-        <p style={{ fontSize: 'var(--anl-text-2xl)', marginBottom: 'var(--anl-space-3)' }}>가로 화면으로 돌려주세요</p>
-        <p className="anl-muted">이 게임은 가로 화면에 맞춰져 있습니다.</p>
-        <button type="button" className="anl-button anl-button--primary" onClick={startLandscape}>
+        <svg aria-hidden="true" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="5" y="26" width="54" height="30" rx="5" />
+          <path d="M51 38v6M15 17a20 20 0 0 1 35 0m-10 0h10V7" />
+        </svg>
+        <h1>가로 화면으로 돌려주세요</h1>
+        <p>화면이 바뀌지 않으면 기기의 화면 회전 잠금을 해제해 주세요.</p>
+        {!manual && <button type="button" className="anl-button anl-button--primary" onClick={startLandscape}>
           가로로 시작
-        </button>
-        <p className="anl-muted" style={{ marginTop: 'var(--anl-space-2)' }}>
-          일부 브라우저에서는 버튼이 동작하지 않으니, 그때는 기기를 직접 가로로 돌려주세요.
-        </p>
+        </button>}
       </div>
     </div>
   )
-}
-
-const startLandscape = async (): Promise<void> => {
-  try {
-    const element = document.documentElement
-    if (typeof element.requestFullscreen === 'function' && !document.fullscreenElement) {
-      await element.requestFullscreen()
-    }
-  } catch {
-    // 전체화면이 거부되면 회전 안내만 유지한다.
-  }
-  try {
-    const orientation = window.screen.orientation as unknown as {
-      lock?: (orientation: string) => Promise<void>
-    }
-    if (typeof orientation?.lock === 'function') {
-      await orientation.lock('landscape')
-    }
-  } catch {
-    // iOS Safari 등 미지원 브라우저는 사용자가 직접 회전해야 한다.
-  }
 }

@@ -1,7 +1,7 @@
 .anl-settings {
   display: flex;
   flex-direction: column;
-  gap: var(--anl-space-5);
+  gap: var(--anl-space-3);
 }
 .sound-level {
   display: grid;
@@ -11,13 +11,19 @@
   font-size: var(--anl-text-sm);
   min-height: 44px;
 }
-.sound-level input { accent-color: var(--anl-accent); min-width: 0; width: 100%; }
+.sound-level input { accent-color: var(--anl-accent); min-width: 0; width: 100%; height: var(--anl-hit); margin: 0; }
 
 .anl-settings__group {
+  min-width: 0;
   border: 1px solid var(--anl-border);
   border-radius: var(--anl-radius-md);
   padding: var(--anl-space-3) var(--anl-space-4) var(--anl-space-4);
   margin: 0;
+}
+
+@media (max-width: 540px) {
+  .sound-level { grid-template-columns: 1fr auto; }
+  .sound-level input { grid-area: 2 / 1 / 3 / -1; }
 }
 
 .anl-settings__group legend {

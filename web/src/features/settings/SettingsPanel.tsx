@@ -1,4 +1,5 @@
 import type { AppSettings, TextSpeed } from '../../app/settings'
+import './settings.css'
 
 interface SettingsPanelProps {
   settings: AppSettings

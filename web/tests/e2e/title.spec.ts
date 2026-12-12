@@ -21,12 +21,44 @@ test('새 게임을 시작하면 경고 대사가 표시된다', async ({ page }
   await expect(page.getByText('이 작품의 인물·회사·사건·조사기관은 허구입니다.')).toBeVisible()
 })
 
-test('모바일 폭에서 가로 오버플로가 없다', async ({ page }) => {
+test('모바일 폭에서 가로 오버플로가 없다', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await expect(page.getByRole('button', { name: /새 게임/ })).toBeVisible()
+  if (testInfo.project.use.hasTouch) {
+    await expect(page.getByRole('heading', { name: '가로 화면으로 돌려주세요' })).toBeVisible()
+  } else {
+    await expect(page.getByRole('button', { name: /새 게임/ })).toBeVisible()
+  }
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
   expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('자동 진행은 직접 켰을 때만 대사를 넘기며 메뉴를 열면 멈춘다', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  await page.getByRole('button', { name: /새 게임/ }).click()
+  const line = page.locator('.anl-dialogue__text')
+  const first = '이 작품의 인물·회사·사건·조사기관은 허구입니다.'
+  await expect(line).toHaveText(first)
+  await page.clock.fastForward(10000)
+  await expect(line).toHaveText(first)
+  const menu = page.getByRole('button', { name: '메뉴', exact: true })
+  await menu.click()
+  const auto = page.getByRole('checkbox', { name: /대사 자동 진행/ })
+  await expect(auto).not.toBeChecked()
+  await page.getByRole('radio', { name: '즉시 표시' }).check()
+  await auto.check()
+  await page.clock.fastForward(10000)
+  await expect(line).toHaveText(first)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.clock.fastForward(10000)
+  await expect(line).toContainText('교통사고')
+  await menu.click()
+  await auto.uncheck()
+  await page.keyboard.press('Escape')
+  await page.clock.fastForward(10000)
+  await expect(line).toContainText('교통사고')
 })

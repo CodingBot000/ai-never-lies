@@ -33,6 +33,8 @@
 .anl-title__layout {
   position: relative;
   z-index: 1;
+  margin: var(--anl-safe-top) var(--anl-safe-right) var(--anl-safe-bottom) var(--anl-safe-left);
+  overflow-y: auto;
   width: min(1180px, 100%);
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
@@ -147,7 +149,7 @@
 @media (max-width: 720px) {
   .anl-title__layout {
     grid-template-columns: 1fr;
-    align-content: end;
+    align-content: safe end;
     gap: var(--anl-space-5);
   }
 

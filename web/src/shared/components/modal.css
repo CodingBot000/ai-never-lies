@@ -1,16 +1,19 @@
 .anl-modal {
+  --anl-modal-gap: var(--anl-space-4);
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: var(--anl-space-4);
+  padding: max(var(--anl-modal-gap), var(--anl-safe-top)) max(var(--anl-modal-gap), var(--anl-safe-right))
+    max(var(--anl-modal-gap), var(--anl-safe-bottom)) max(var(--anl-modal-gap), var(--anl-safe-left));
   background: var(--anl-overlay);
 }
 
 .anl-modal__dialog {
   width: min(640px, 100%);
-  max-height: min(80vh, 720px);
+  max-height: min(80dvh, 720px, 100%);
   display: flex;
   flex-direction: column;
   background: var(--anl-surface);
@@ -22,7 +25,7 @@
 
 .anl-modal__dialog--wide {
   width: min(1180px, 100%);
-  max-height: min(90vh, 900px);
+  max-height: min(90dvh, 900px, 100%);
 }
 
 .anl-modal__header {

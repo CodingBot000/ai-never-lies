@@ -12,6 +12,7 @@ import './dialogue.css'
 interface DialogueLayerProps {
   api: GameSessionApi
   settings: AppSettings
+  paused: boolean
   transient: { speaker: string; text: string }[]
   consumeTransient: () => void
 }
@@ -23,14 +24,16 @@ const SPEED_MS: Record<AppSettings['textSpeed'], number> = {
   instant: 0,
 }
 
-export function DialogueLayer({ api, settings, transient, consumeTransient }: DialogueLayerProps) {
+export function DialogueLayer({ api, settings, paused, transient, consumeTransient }: DialogueLayerProps) {
   const { session, index, run } = api
   const state = session?.state
   const line = session && index && state ? resolveCurrentLine(state, index, transient) : null
   const [revealed, setRevealed] = useState(0)
   const timerRef = useRef<number | null>(null)
+  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (box.current) box.current.scrollTop = 0
     setRevealed(0)
     const text = line?.text ?? ''
     if (!line) return
@@ -52,9 +55,39 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
     return () => {
       if (timerRef.current !== null) window.clearInterval(timerRef.current)
     }
-  }, [line?.text, line?.speaker, settings.textSpeed, settings.reducedMotion])
+  }, [state?.currentSceneId, state?.phase, state?.dialogueCursor, line?.text, line?.speaker, settings.textSpeed, settings.reducedMotion])
 
   const complete = line !== null && revealed >= line.text.length
+  const auto = settings.autoAdvance && !paused && !line?.transient &&
+    (state?.phase === Phases.PreDialogue || state?.phase === Phases.PostDialogue || state?.phase === Phases.BranchDialogue)
+
+  useEffect(() => {
+    const panel = box.current
+    if (!auto || !complete || !line || !panel || !state) return
+    const { currentSceneId, phase, dialogueCursor } = state
+    const delay = 2000 + line.text.length * 90
+    let timer: number | undefined
+    // 긴 대사는 끝까지 읽을 수 있을 때부터 기다린다.
+    const schedule = (): void => {
+      window.clearTimeout(timer)
+      if (document.hidden || panel.scrollHeight - panel.scrollTop > panel.clientHeight + 1) return
+      timer = window.setTimeout(() => {
+        if (document.hidden || panel.closest('[inert]') || document.querySelector('[role="dialog"]')) return
+        if (state.currentSceneId !== currentSceneId || state.phase !== phase || state.dialogueCursor !== dialogueCursor) return
+        run('AdvanceDialogue')
+      }, delay)
+    }
+    schedule()
+    panel.addEventListener('scroll', schedule)
+    document.addEventListener('visibilitychange', schedule)
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.clearTimeout(timer)
+      panel.removeEventListener('scroll', schedule)
+      document.removeEventListener('visibilitychange', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [auto, complete, line?.text, state, state?.currentSceneId, state?.phase, state?.dialogueCursor, run])
 
   const advance = (): void => {
     if (!session || !state) return
@@ -105,7 +138,7 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
     <div className="anl-dialogue" onClick={advance} role="presentation">
       {hasDialogue && line ? (
         <>
-          <div className="anl-dialogue__box">
+          <div className="anl-dialogue__box" ref={box}>
             {state.phase === Phases.BranchDialogue && <ReplyEvidence state={state} index={index} />}
             <p className="anl-dialogue__speaker">{line.speaker || '내레이션'}</p>
             <p className="anl-dialogue__text" aria-live="polite">

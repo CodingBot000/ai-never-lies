@@ -28,11 +28,12 @@ import './shell.css'
 
 interface GameShellProps {
   api: GameSessionApi
+  portrait: boolean
   settings: AppSettings
   onSettingsChange: (patch: Partial<AppSettings>) => void
 }
 
-export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
+export function GameShell({ api, portrait, settings, onSettingsChange }: GameShellProps) {
   const { session, index, run } = api
   const [modal, setModal] = useState<ModalKind | null>(null)
   const [transient, setTransient] = useState<PressLineDto[]>([])
@@ -114,6 +115,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (portrait) return
       if (isEditableTarget(event.target) || review || document.querySelector('[role="dialog"]') && !modal) return
       if (event.key === 'Escape') {
         if (modal) {
@@ -131,7 +133,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [modal, review, inDialogue, transient.length, run])
+  }, [portrait, modal, review, inDialogue, transient.length, run])
 
   if (!session || !index || !state) return null
   const notes = modal === 'log' ? investigationNotes(state, index) : []
@@ -166,6 +168,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
   return (
     <div
       className="anl-shell"
+      inert={portrait}
       data-current-scene={state.currentSceneId}
       data-phase={state.phase}
       data-last-result={api.lastResult?.status ?? ''}
@@ -238,6 +241,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
         <DialogueLayer
           api={api}
           settings={settings}
+          paused={portrait || !!modal || !!review || goalOpen || !!feedback || !!session.saveWarning}
           transient={transient}
           consumeTransient={() => setTransient((previous) => previous.slice(1))}
         />

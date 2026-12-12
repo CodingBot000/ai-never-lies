@@ -1,8 +1,8 @@
 .anl-dialogue {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: var(--anl-safe-left);
+  right: var(--anl-safe-right);
+  bottom: var(--anl-safe-bottom);
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -29,6 +29,10 @@
   font-size: var(--anl-text-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+.anl-dialogue:has(.anl-dialogue__next) .anl-dialogue__box {
+  padding-right: calc(2em + 72px);
 }
 
 .anl-dialogue__text {
