@@ -3,6 +3,15 @@
   flex-direction: column;
   gap: var(--anl-space-5);
 }
+.sound-level {
+  display: grid;
+  grid-template-columns: 8em 1fr 3em;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--anl-text-sm);
+  min-height: 44px;
+}
+.sound-level input { accent-color: var(--anl-accent); min-width: 0; width: 100%; }
 
 .anl-settings__group {
   border: 1px solid var(--anl-border);

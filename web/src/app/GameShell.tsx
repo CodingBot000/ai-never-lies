@@ -15,7 +15,7 @@ import { EvidencePanel } from '../features/evidence/EvidencePanel'
 import { HintPanel } from '../features/hints/HintPanel'
 import { HubScreen } from '../features/hub/HubScreen'
 import { PuzzleHost } from '../features/puzzles/PuzzleHost'
-import { IncidentReplay, SceneInvestigation, Sources } from '../features/investigation/SceneInvestigation'
+import { IncidentReplay, SceneInvestigation, Notebook } from '../features/investigation/SceneInvestigation'
 import { question } from '../features/investigation/questions'
 import { RearCameraLeads } from '../features/rearCamera/RearCameraInvestigation'
 import { SaveLoadPanel } from '../features/save/SaveLoadPanel'
@@ -42,6 +42,17 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
   const [archiveSnapshot, setArchiveSnapshot] = useState<ProgressSnapshot | null>(null)
   const [log, setLog] = useState<{ speaker: string; text: string }[]>([])
   const [lastSaveMessage, setLastSaveMessage] = useState('')
+  const [notice, setNotice] = useState('')
+  const result = api.lastResult
+  useEffect(() => {
+    const kind = result?.reasonCode
+    const message = result?.changed && kind === 'observation_marked' ? '수첩에 표시했습니다.' :
+      result?.changed && kind === 'radar_restored' ? '복원한 자료로 추가 질문을 할 수 있습니다.' : ''
+    setNotice(message)
+    if (!message) return
+    const timer = window.setTimeout(() => setNotice(''), 2000)
+    return () => window.clearTimeout(timer)
+  }, [result])
 
   useEffect(() => {
     if (!lastSaveMessage) return
@@ -78,10 +89,12 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
     setTransient([])
     setLog([])
     setGoalOpen(false)
+    setReview(null)
   }, [state])
 
   useEffect(() => {
     setFeedback('')
+    setGoalOpen(false)
   }, [state?.currentSceneId])
 
   const pushTransient = useCallback((lines: PressLineDto[]) => {
@@ -169,6 +182,8 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
       </a>
       {showTitle ? (
         <TitleScreen
+          muted={settings.muted}
+          onToggleSound={() => onSettingsChange({ muted: !settings.muted })}
           canContinue={session.saves.exists('autosave') || ['slot_01', 'slot_02', 'slot_03'].some((slot) => session.saves.exists(slot))}
           onNewGame={newGame}
           onContinue={continueGame}
@@ -185,7 +200,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
               <span>기록 동기화 T-1.79</span>
             </div>
           ) : null}
-          {portraitUrl ? <img className="anl-stage__portrait" src={portraitUrl} alt="" /> : null}
+          {portraitUrl ? <img key={portraitUrl} className="anl-stage__portrait" src={portraitUrl} alt="" /> : null}
           <main id="anl-main" className="anl-stage__main">
             {state.phase === Phases.Interaction ? <PuzzleHost {...screenProps} /> : null}
             {scene && (scene.screenType === 'hub' || state.phase === Phases.HubActive) && state.phase !== Phases.Interaction ? (
@@ -260,6 +275,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
         </div>
       ) : null}
 
+      {notice && !modal && !feedback && <div role="status" className="anl-branch-pin">{notice}</div>}
       {feedback && !showTransition ? (
         <div className="anl-toast" role="status" aria-live="polite">
           <span>{feedback}</span>
@@ -274,7 +290,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
           <button type="button" className="anl-button" onClick={() => setModal('saves')}>저장 슬롯</button>
         </div>
       ) : null}
-      {lastSaveMessage && !feedback && !session.saveWarning ? (
+      {lastSaveMessage && !feedback && !session.saveWarning && !inDialogue ? (
         <div className="anl-toast anl-toast--save" role="status" aria-live="polite">
           {lastSaveMessage}
         </div>
@@ -291,10 +307,7 @@ export function GameShell({ api, settings, onSettingsChange }: GameShellProps) {
       ) : null}
       {modal === 'log' ? (
         <Modal title={index.ui('ui.notebook')} onClose={() => setModal(null)} wide>
-          {scene && <section className="case-paper">
-            <strong>{question(scene.id, state)}</strong>
-            <Sources state={state} index={index} ids={index.puzzle(state.activePuzzleId)?.requiredEvidenceIds ?? scene.requiredReadEvidenceIds} />
-          </section>}
+          {scene && <Notebook api={api} state={state} index={index} close={() => setModal(null)} />}
           {notes.length ? (
             <section>
               <h3>확인한 쟁점과 근거</h3>

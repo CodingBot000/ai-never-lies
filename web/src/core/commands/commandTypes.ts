@@ -32,6 +32,7 @@ export const CommandKinds = {
   OpenHint: 'OpenHint',
   GoToScene: 'GoToScene',
   EnterScene: 'EnterScene',
+  FollowLead: 'FollowLead',
 } as const
 
 export type CommandType = (typeof CommandKinds)[keyof typeof CommandKinds]

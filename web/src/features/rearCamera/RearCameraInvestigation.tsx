@@ -60,14 +60,7 @@ export function RearCameraLeads({ api, feedback, preview = false }: {
           {leads.map((lead) => (
             <button key={lead.sceneId} type="button" data-lead-scene={lead.sceneId} onClick={() => {
               if (preview && state.currentSceneId === 's220') advanceSceneDialogue(api, 'post')
-              if (state.currentSceneId === 's220') {
-                const result = run('ContinueScene')
-                if (result?.status !== ResultStatus.Accepted) {
-                  feedback('대조 기록을 확인한 뒤 다음 조사로 이동할 수 있어요.')
-                  return
-                }
-              }
-              const result = run('EnterScene', { targetId: lead.sceneId })
+              const result = run(state.currentSceneId === 's220' ? 'FollowLead' : 'EnterScene', { targetId: lead.sceneId })
               feedback(result?.status === ResultStatus.Accepted ? '' : '지금은 해당 조사로 이동할 수 없어요.')
             }}>
               <strong>{lead.title}</strong>

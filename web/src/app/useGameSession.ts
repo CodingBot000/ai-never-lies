@@ -50,7 +50,10 @@ export function useGameSession(rearCameraPreview = false): GameSessionApi {
         assetManifestSha256,
       )
       if (rearCameraPreview) startRearCameraPreview(session)
-      session.onExecuted = () => bump()
+      session.onExecuted = (commandResult) => {
+        lastResult.current = commandResult
+        bump()
+      }
       setBoot({ status: 'ready', errors: [], session })
     })()
     return () => {
@@ -61,10 +64,7 @@ export function useGameSession(rearCameraPreview = false): GameSessionApi {
   const run = useCallback<GameSessionApi['run']>(
     (type, options = {}) => {
       if (!boot.session) return null
-      const result = boot.session.executeOrigin(options.origin ?? 'user', type, options)
-      lastResult.current = result
-      bump()
-      return result
+      return boot.session.executeOrigin(options.origin ?? 'user', type, options)
     },
     [boot.session],
   )

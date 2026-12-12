@@ -257,7 +257,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s110_001",
-      "text": "횡단보도는 사고 차량 진행 방향 바로 앞에 있다.",
+      "text": "두 기록이 한 지점에서 만난다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -287,7 +287,7 @@
       "speakerId": "signal_record",
       "speaker": "신호 기록",
       "textId": "dlg_s110_004",
-      "text": "보행 허용 구간: 23시 42분 09초부터 21초까지.",
+      "text": "신호 기록과 차량 시계가 일치합니다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -297,7 +297,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s110_005",
-      "text": "충돌 시각을 보행 신호 위에 놓아 보면 알 수 있겠습니다.",
+      "text": "임도현 씨는 보행 신호가 켜져 있을 때 횡단보도에 있었다.",
       "portraitAssetId": "",
       "phase": "post"
     },
@@ -387,7 +387,7 @@
       "speakerId": "nari",
       "speaker": "강나리",
       "textId": "dlg_s120_007",
-      "text": "네. 여기…… 경고음이 있네요.",
+      "text": "네. 사고 직전 부분부터 같이 볼게요.",
       "portraitAssetId": "chr_nari_neutral",
       "phase": "pre"
     },
@@ -477,7 +477,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s130_006",
-      "text": "그렇다면 발표표의 빈칸부터 확인하겠습니다.",
+      "text": "먼저 발표에 쓴 자료부터 확인하겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -857,7 +857,7 @@
       "speakerId": "park",
       "speaker": "박도윤",
       "textId": "dlg_s210_004",
-      "text": "앞에서 급제동을 요청해도 후방 위험 입력에 따라 허용 강도를 바꾸는 경로가 있습니다.",
+      "text": "브레이크에 도달하기까지 어떤 값이 오갔는지 같이 보시죠.",
       "portraitAssetId": "chr_park_analytical",
       "phase": "pre"
     },
@@ -897,7 +897,7 @@
       "speakerId": "park",
       "speaker": "박도윤",
       "textId": "dlg_s210_008",
-      "text": "동의합니다. 우선 뒤에 무엇이 있었다고 입력됐는지 확인해야 합니다.",
+      "text": "네. 이제 이 신호와 센서의 상태를 함께 봐야 합니다.",
       "portraitAssetId": "chr_park_analytical",
       "phase": "post"
     },
@@ -997,7 +997,7 @@
       "speakerId": "yun",
       "speaker": "윤해린",
       "textId": "dlg_s230_001",
-      "text": "그 센서는 없는 물체를 간헐적으로 잡았습니다. 저희는 유령 객체라고 불렀어요.",
+      "text": "후방 센서에 관해 정비실에 남긴 기록이 있습니다.",
       "portraitAssetId": "chr_yun_firm",
       "phase": "pre"
     },
@@ -1037,7 +1037,7 @@
       "speakerId": "yun",
       "speaker": "윤해린",
       "textId": "dlg_s230_005",
-      "text": "네. 제 판단도 조사 대상이라는 건 압니다. 하지만 건조 조건의 제한 시험을 통과한 것뿐입니다.",
+      "text": "네. 그날 시험을 한 곳은 마른 노면이었어요.",
       "portraitAssetId": "chr_yun_uneasy",
       "phase": "pre"
     },
@@ -1057,7 +1057,7 @@
       "speakerId": "yun",
       "speaker": "윤해린",
       "textId": "dlg_s230_007",
-      "text": "재시험 전에 비가 왔습니다. 그때 남긴 기록에 운행 조건을 어떻게 바꿨는지 적혀 있어요.",
+      "text": "다음 점검 날에는 비가 왔어요. 그날 제가 남긴 최종 조치를 확인해 주세요.",
       "portraitAssetId": "chr_yun_uneasy",
       "phase": "pre"
     },
@@ -1527,7 +1527,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s411_002",
-      "text": "후속 기록에는 승인자가 박도윤이라고 되어 있습니다.",
+      "text": "처음 의견과 마지막 답변을 함께 보겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2147,7 +2147,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s540_002",
-      "text": "초안과 최종본을 같은 위치에 놓고 보겠습니다.",
+      "text": "초안과 승인본을 함께 보겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2167,7 +2167,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s540_004",
-      "text": "어떤 설명이 빠졌는지 확인하고, 누가 수정과 승인을 했는지도 살펴보죠.",
+      "text": "어떤 설명이 어디에서 빠졌는지 대조하겠습니다.",
       "portraitAssetId": "",
       "phase": "pre"
     },
@@ -2187,7 +2187,7 @@
       "speakerId": "investigator",
       "speaker": "조사관",
       "textId": "dlg_s540_006",
-      "text": "이건 사고 뒤의 일이다. 발표가 만들어진 순서부터 확인하자.",
+      "text": "사고가 난 다음 날, 발표문에는 어떤 변화가 있었을까?",
       "portraitAssetId": "",
       "phase": "pre"
     },

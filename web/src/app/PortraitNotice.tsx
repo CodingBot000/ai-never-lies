@@ -19,27 +19,6 @@ export function PortraitNotice() {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
-  const startLandscape = async (): Promise<void> => {
-    try {
-      const element = document.documentElement
-      if (typeof element.requestFullscreen === 'function' && !document.fullscreenElement) {
-        await element.requestFullscreen()
-      }
-    } catch {
-      // 전체화면이 거부되면 회전 안내만 유지한다.
-    }
-    try {
-      const orientation = window.screen.orientation as unknown as {
-        lock?: (orientation: string) => Promise<void>
-      }
-      if (typeof orientation?.lock === 'function') {
-        await orientation.lock('landscape')
-      }
-    } catch {
-      // iOS Safari 등 미지원 브라우저는 사용자가 직접 회전해야 한다.
-    }
-  }
-
   if (!portrait) return null
   return (
     <div className="anl-portrait-notice" role="alert">
@@ -55,4 +34,25 @@ export function PortraitNotice() {
       </div>
     </div>
   )
+}
+
+const startLandscape = async (): Promise<void> => {
+  try {
+    const element = document.documentElement
+    if (typeof element.requestFullscreen === 'function' && !document.fullscreenElement) {
+      await element.requestFullscreen()
+    }
+  } catch {
+    // 전체화면이 거부되면 회전 안내만 유지한다.
+  }
+  try {
+    const orientation = window.screen.orientation as unknown as {
+      lock?: (orientation: string) => Promise<void>
+    }
+    if (typeof orientation?.lock === 'function') {
+      await orientation.lock('landscape')
+    }
+  } catch {
+    // iOS Safari 등 미지원 브라우저는 사용자가 직접 회전해야 한다.
+  }
 }

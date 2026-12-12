@@ -7,6 +7,7 @@ import { assetRegions } from '../../shared/assets/assetCatalog'
 import { overlaysForEvidence, regionLabel } from '../../shared/assets/evidenceOverlays'
 import { investigationOverlays } from '../../shared/assets/evidenceOverlays'
 import { Modal } from '../../shared/components/Modal'
+import { Pin } from '../investigation/EvidenceTrail'
 import { question } from '../investigation/questions'
 import { SignalOverlay, Sources } from '../investigation/SceneInvestigation'
 import { BrakeTimeline, TrialDistance } from './BrakeInvestigation'
@@ -261,6 +262,8 @@ function SlotAssignWidget({ api, puzzle, feedback }: WidgetProps) {
         {!trace && session.state.isTopicVisited('s110_frames_restored') && <p className="case-observation">
           복원한 장면 목록 · NV-017의 검은 우산 장면을 기준으로 계산 조건을 비교합니다.
         </p>}
+        {!trace && session.state.isTopicVisited('s110_frames_restored') &&
+          <Sources state={session.state} index={index} ids={['ev03']} />}
         <ul className="anl-slot-list">
           {puzzle.valuePairs.map((pair) => (
             <li key={pair.key}>
@@ -1032,7 +1035,8 @@ function SelectedEvidence({ api, puzzle, index }: { api: ScreenProps['api']; puz
     <ul className="anl-selected-evidence">
       {ids.length === 0 ? <li className="anl-muted">{index.ui('ui.statement_need_selection')}</li> : null}
       {ids.map((id) => (
-        <li key={id}>{index.evidenceDef(id)?.title ?? id}</li>
+        <li key={id}>{index.evidenceDef(id)?.title ?? id}
+          {session && <Pin state={session.state} id={id} />}</li>
       ))}
     </ul>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { GameShell } from './GameShell'
 import { applySettings, loadSettings, saveSettings, type AppSettings } from './settings'
 import { useGameSession } from './useGameSession'
+import { useGameAudio } from './gameAudio'
 import { ErrorBoundary } from './ErrorBoundary'
 import { PortraitNotice } from './PortraitNotice'
 import { RearCameraPreview } from '../features/rearCamera/RearCameraInvestigation'
@@ -12,6 +13,7 @@ export function App() {
   const rearCameraPreview = new URLSearchParams(window.location.search).get('play') === 'rear-camera'
   const api = useGameSession(rearCameraPreview)
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings())
+  useGameAudio(api, settings)
 
   useEffect(() => {
     applySettings(settings)

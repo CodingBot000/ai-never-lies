@@ -132,6 +132,8 @@ export class CommandDispatcher {
         return this.doGoToScene(command)
       case CommandKinds.EnterScene:
         return this.doEnterScene(command)
+      case CommandKinds.FollowLead:
+        return this.doEnterScene(command, true)
       case CommandKinds.SwapRadarBlocks:
         return this.doSwapRadarBlocks(command)
       case CommandKinds.MarkObservation:
@@ -211,12 +213,15 @@ export class CommandDispatcher {
    * 사용자 허브 이동. 현재 허브의 자식이며 진입 조건을 만족할 때만 허용한다.
    * (기존 UI의 Dispatcher.EnterScene 직접 호출을 명령으로 승격)
    */
-  private doEnterScene(command: GameCommand): CommandResult {
-    const hubId = this.state.currentSceneId
+  private doEnterScene(command: GameCommand, follow = false): CommandResult {
+    const current = this.state.currentSceneId
+    const hubId = follow ? this.transitionAvailable().target : current
     const hub = this.index.scene(hubId)
     const targetId = command.targetId ?? ''
     if (!targetId) return reject('missing_scene')
     if (!hub) return reject('no_hub')
+    if (follow && (!this.state.isSceneCompleted(current) || targetId === current ||
+        ![...hub.childSceneIds, ...hub.optionalChildSceneIds].includes(current))) return reject('invalid_lead')
     const required = hub.childSceneIds ?? []
     const optional = hub.optionalChildSceneIds ?? []
     const isChild = required.includes(targetId) || optional.includes(targetId)
@@ -644,7 +649,9 @@ export class CommandDispatcher {
     }
     draft.radarGrid = refillGrid(move.grid, move.cells, restored)
     const message = added.length ? `${added.map((field) => field.label).join(' · ')} 복원 완료` : '이미 읽은 항목이에요. 남은 모양을 맞춰 보세요.'
-    return accept('radar_match', message)
+    const result = accept('radar_match', message)
+    for (const field of added) result.events.push({ kind: 'field_recovered', id: field.key, message: field.label })
+    return result
   }
 
   private markObservation(command: GameCommand): CommandResult {
@@ -678,6 +685,7 @@ export class CommandDispatcher {
               card.slot === 'region' && card.value === region.regionId))) {
           return reject('signal_unavailable', '세 곳을 조사하고 영상의 충돌 시각을 맞추세요.')
         }
+        draft.comparisonWindowId = String(command.numeric)
         this.state.setBranchValue(key, 'marked')
         return this.doSubmit(puzzle, draft)
       }
@@ -768,6 +776,7 @@ export class CommandDispatcher {
 
   private doSubmit(puzzle: PuzzleDefinitionDto, draft: PuzzleDraftDto): CommandResult {
     if (puzzle.type === PuzzleTypes.TimelineOrder) {
+      if (puzzle.requiredEvidenceIds.some((id) => !this.state.owns(id))) return reject('missing_evidence', '필요한 원자료를 먼저 확인하세요.')
       const aligned = draft.placedCards.find((card) => card.slot === 'offset')
       const marked = (id: string) => draft.placedCards.some((card) =>
         (card.slot === 'pin_' + id || card.slot === 'order') && card.value === id)

@@ -35,7 +35,13 @@ export function resolveCurrentLine(
   if (state.phase === Phases.BranchDialogue) {
     const branch = index.branch(state.branchResponseId)
     const response = branch && branchResponseLines(branch)[state.dialogueCursor]
-    return response ? { ...response, portraitAssetId: '', transient: false } : null
+    const reaction: Record<string, string> = {
+      b_s130_warning: 'chr_han_guarded', b_s130_restored: 'chr_han_strained',
+      b_s230_crosscheck: 'chr_yun_uneasy', b_s230_restored: 'chr_yun_resolved',
+      b_s210_crosscheck: 'chr_park_analytical', b_s210_restored: 'chr_park_shaken',
+      b_s411_restored: 'chr_park_regretful', b_s420_restored: 'chr_lee_shaken',
+    }
+    return response ? { ...response, portraitAssetId: reaction[state.branchResponseId] ?? '', transient: false } : null
   }
   if (state.currentSceneId === 's700' && state.phase === Phases.PreDialogue && state.dialogueCursor === -1) {
     const intro = index.branch(state.isSceneCompleted('s530') ? 'b_s700_visited' : 'b_s700_unvisited')?.dialogue[0]

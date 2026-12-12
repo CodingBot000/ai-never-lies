@@ -90,10 +90,11 @@ export class GameSession {
     }
     const before = this.progressKey()
     const result = this.dispatcher.execute(command)
+    result.changed = before !== this.progressKey()
     if (result.status !== ResultStatus.Rejected && type !== CommandKinds.LoadSlot &&
         type !== CommandKinds.SaveSlot && type !== CommandKinds.GoToScene &&
         !(this.state.currentSceneId === 's000' && this.state.isSceneCompleted('s710')) &&
-        before !== this.progressKey()) this.autoSave()
+        result.changed) this.autoSave()
     this.onExecuted?.(result)
     return result
   }

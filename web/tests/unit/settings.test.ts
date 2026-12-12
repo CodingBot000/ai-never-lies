@@ -34,6 +34,7 @@ describe('앱 설정', () => {
   it('저장 후 다시 읽으면 같은 값이다', () => {
     const storage = createMemoryStorage()
     const settings: AppSettings = {
+      ...DEFAULT_SETTINGS,
       textSize: '150',
       textSpeed: 'instant',
       autoAdvance: true,
@@ -56,7 +57,7 @@ describe('앱 설정', () => {
   })
 
   it('applySettings는 html data 속성을 갱신한다', () => {
-    applySettings({ textSize: '125', textSpeed: 'normal', autoAdvance: false, reducedMotion: true })
+    applySettings({ ...DEFAULT_SETTINGS, textSize: '125', textSpeed: 'normal', autoAdvance: false, reducedMotion: true })
     expect(document.documentElement.dataset.textSize).toBe('125')
     expect(document.documentElement.dataset.reducedMotion).toBe('true')
   })

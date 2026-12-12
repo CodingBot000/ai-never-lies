@@ -8,6 +8,9 @@ export interface AppSettings {
   textSpeed: TextSpeed
   autoAdvance: boolean
   reducedMotion: boolean
+  muted: boolean
+  musicVolume: number
+  effectVolume: number
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -15,10 +18,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
   textSpeed: 'normal',
   autoAdvance: false,
   reducedMotion: false,
+  muted: false,
+  musicVolume: 24,
+  effectVolume: 40,
 }
 
 const TEXT_SIZES: TextSize[] = ['100', '125', '150']
 const TEXT_SPEEDS: TextSpeed[] = ['slow', 'normal', 'fast', 'instant']
+
+function volume(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback
+}
 
 function getStorage(): Storage | undefined {
   return typeof window === 'undefined' ? undefined : window.localStorage
@@ -43,6 +53,9 @@ export function loadSettings(storage: Storage | undefined = getStorage()): AppSe
       textSpeed,
       autoAdvance: record.autoAdvance === true,
       reducedMotion: record.reducedMotion === true,
+      muted: record.muted === true,
+      musicVolume: volume(record.musicVolume, DEFAULT_SETTINGS.musicVolume),
+      effectVolume: volume(record.effectVolume, DEFAULT_SETTINGS.effectVolume),
     }
   } catch {
     return { ...DEFAULT_SETTINGS }

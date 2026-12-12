@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { GameSessionApi } from '../../app/useGameSession'
 import type { ContentIndex } from '../../core/content/contentIndex'
 import type { GameState } from '../../core/state/gameState'
@@ -65,12 +66,56 @@ export function TrialDistance({ caseId, index }: { caseId: string; index: Conten
   const blocked = caseId === 'dispatch_blocked'
   const end = stopped ? data.fullBrakeStopMeters : distance
   const percent = (meters: number) => (meters / distance * 100) + '%'
+  const v = data.speedKmh / 3.6
+  const coast = data.actuatorDelaySeconds
+  const weak = stopped ? 0 : data.weakDurationSeconds
+  const duration = coast + weak + (stopped ? v / data.strongDeceleration : data.strongDurationSeconds)
+  const [time, setTime] = useState(duration)
+  const [startAt, setStartAt] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    if (!playing) return
+    const start = performance.now() - startAt * 2000
+    let frame = 0
+    const tick = (now: number) => {
+      const elapsed = Math.min(duration, Math.max(0, (now - start) / 2000))
+      setTime(elapsed)
+      if (elapsed >= duration) setPlaying(false)
+      else frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    const pause = () => { if (document.hidden) setPlaying(false) }
+    document.addEventListener('visibilitychange', pause)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', pause)
+    }
+  }, [playing, duration, startAt])
+  const duringWeak = Math.min(weak, Math.max(0, time - coast))
+  const duringStrong = Math.max(0, time - coast - weak)
+  const travelled = v * time - data.weakDeceleration * duringWeak * (duringWeak / 2 + duringStrong)
+    - data.strongDeceleration * duringStrong ** 2 / 2
+  const position = blocked ? 0 : time >= duration ? end : Math.min(end, travelled)
   return <div className="trial-distance">
     <div className="trial-road" aria-hidden="true">
-      {!blocked && <span style={{ width: percent(end) }} />}
+      {!blocked && <span style={{ width: percent(position) }} />}
       {stopped && <i style={{ left: percent(data.stopDistanceMinMeters), width: percent(data.stopDistanceMaxMeters - data.stopDistanceMinMeters) }} />}
-      <b style={{ left: blocked ? 0 : percent(end) }} />
+      <b style={{ left: percent(position) }} />
     </div>
+    {!blocked && <div className="case-controls trial-controls">
+      <button type="button" className="anl-button" onClick={() => {
+        if (!playing) {
+          setStartAt(time >= duration ? 0 : time)
+          if (time >= duration) setTime(0)
+        }
+        setPlaying(!playing)
+      }}>{playing ? '멈춤' : time < duration ? '이어서 재생' : '이동 경로 재생'}</button>
+      {time < duration && <button type="button" className="anl-button" onClick={() => {
+        setPlaying(false)
+        setTime(duration)
+      }}>결과 바로 보기</button>}
+      <span>{position.toFixed(2)}m</span>
+    </div>}
     {blocked ? '운행중지 유지 · 출발하지 않음' : stopped ?
       `약 ${end.toFixed(2)}m에서 정지 가능 · 추정 범위 ${data.stopDistanceMinMeters}~${data.stopDistanceMaxMeters}m` :
       `충돌 지점 ${distance.toFixed(2)}m 도달 · 약 ${data.historicalImpactKmh.toFixed(1)}km/h`}

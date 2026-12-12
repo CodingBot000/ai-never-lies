@@ -5,6 +5,7 @@ import { RECORDS } from '../../core/puzzles/radarRecovery'
 import { EvidenceImage } from '../../shared/assets/EvidenceImage'
 import { assetRegions } from '../../shared/assets/assetCatalog'
 import { overlaysForEvidence } from '../../shared/assets/evidenceOverlays'
+import { Pin, ZoomFrame } from '../investigation/EvidenceTrail'
 import { Modal } from '../../shared/components/Modal'
 import './evidence.css'
 
@@ -100,10 +101,12 @@ export function EvidencePanel({ api, onClose }: EvidencePanelProps) {
           {selected ? (
             <>
               <h3 className="anl-evidence__title">{selected.title}</h3>
+              <Pin state={state} id={selected.id} />
               {attachment ? (
                 <div className="rear-camera__finding">
                   <strong>복원한 {attachment.title}</strong>
                   <p>{attachment.summary}</p>
+                  {selected.id === 'ev03' && <ZoomFrame image={attachment.image} label={attachment.title} focus="60% 46%" />}
                 </div>
               ) : null}
               <div className="anl-evidence__tabs" role="group" aria-label="보기 전환">

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession } from '../../src/app/gameSession'
 import { Phases } from '../../src/core/state/gameState'
+import { RECORDS, recoveryHint } from '../../src/core/puzzles/radarRecovery'
+import { allConditionsMet } from '../../src/core/conditions/conditionEvaluator'
 import { hearingIssues, evaluatePuzzle } from '../../src/core/puzzles/puzzleEvaluator'
 import { SaveService, saveKeyFor } from '../../src/shared/save/saveService'
 import { advanceUntilChoiceOrInteraction, ensureInteraction, expectAccepted, finishScene, loadTestContent, solvePuzzle, solveSceneTo } from '../helpers/testContent'
@@ -18,6 +20,31 @@ function start(id: string) {
 afterEach(() => localStorage.clear())
 
 describe('저장 복귀', () => {
+  it('쓰기 실패 시 기존 자동 저장과 현재 편집을 보존하고 다시 시도한다', () => {
+    const storage = new Map<string, string>()
+    let full = false
+    const saves = new SaveService(index.episode.contentVersion, '', {
+      getItem: (id) => storage.get(id) ?? null,
+      setItem: (id, value) => {
+        if (full && id === key) throw new Error('quota')
+        storage.set(id, value)
+      },
+      removeItem: (id) => { storage.delete(id) },
+    })
+    const session = new GameSession(index, saves, index.episode.contentVersion, '')
+    session.newGame()
+    const original = storage.get(key)
+    full = true
+    session.execute('AdvanceDialogue')
+    expect(session.saveWarning).toContain('실패')
+    expect(session.state.dialogueCursor).toBe(1)
+    expect(storage.get(key)).toBe(original)
+    full = false
+    session.autoSave()
+    expect(session.saveWarning).toBe('')
+    expect(saves.load('autosave').snapshot?.dialogueCursor).toBe(1)
+  })
+
   it('정렬과 핀을 즉시 보관하고 같은 핀을 다시 눌러도 백업을 바꾸지 않는다', () => {
     const session = start('p05')
     for (const [slot, value] of [['offset', '0'], ['pin_strong_apply', 'strong_apply'], ['pin_weak_apply', 'weak_apply']] as const) {
@@ -61,6 +88,35 @@ describe('저장 복귀', () => {
 })
 
 describe('필수 관찰', () => {
+  it.each([0,1,2,3,4,5,6,7])('선택 복원 조합 %i에서 같은 결론과 독립된 문답을 보장한다', (mask) => {
+    const session = create()
+    session.newGame()
+    const records = Object.values(RECORDS)
+    for (const [position, record] of records.entries()) {
+      solvePuzzle(session.dispatcher, session.state, record.puzzle)
+      finishScene(session.dispatcher, session.state)
+      if (mask & (1 << position)) {
+        for (let i = 0; i < 3 && !session.state.isTopicVisited(record.topic); i++) {
+          const draft = session.state.getDraft(record.puzzle, false)!
+          const [a,b] = recoveryHint(draft.radarGrid ?? record.grid, draft.radarFields ?? '')!
+          expectAccepted(session.execute('SwapRadarBlocks', { targetId: String(a), numeric: b }))
+        }
+      }
+      expect(session.state.isTopicVisited(record.topic)).toBe(Boolean(mask & (1 << position)))
+    }
+    solveSceneTo(session.dispatcher, session.state, 's710')
+    finishScene(session.dispatcher, session.state)
+    expect(session.state.solvedPuzzles).toHaveLength(20)
+    expect(session.state.isSceneCompleted('s710')).toBe(true)
+    expect(session.state.ownedEvidence).toHaveLength(34)
+    for (const branch of index.branches.values()) {
+      if (!branch.id.endsWith('_restored')) continue
+      const requirement = branch.condition.find((condition) => condition.kind === 'TopicVisited')!
+      const enabled = allConditionsMet(branch.condition, session.state, index)
+      const expected = records.findIndex((record) => record.topic === requirement.id)
+      expect(enabled).toBe(Boolean(mask & (1 << expected)))
+    }
+  })
   it('현장 세 지점 조사만으로는 완료되지 않는다', () => {
     const session = start('p01')
     for (const region of index.puzzle('p01')!.regions) session.execute('InspectRegion', { targetId: region.regionId })

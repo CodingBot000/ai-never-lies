@@ -17,6 +17,7 @@ export function HubScreen({ api, feedback }: ScreenProps) {
   const optional = scene.optionalChildSceneIds ?? []
   const done = required.filter((id) => state.isSceneCompleted(id)).length
   const transition = session.dispatcher.transitionAvailable()
+  const active = session.dispatcher.canContinue().reason !== 'dialogue_not_finished'
 
   const cards = [
     ...required.map((id) => ({ id, optional: false })),
@@ -45,7 +46,7 @@ export function HubScreen({ api, feedback }: ScreenProps) {
             type="button"
             className="anl-button anl-button--primary"
             data-action="continue-hub"
-            disabled={!transition.available}
+            disabled={!active || !transition.available}
             onClick={() => run('ContinueScene')}
           >
             {index.ui('ui.continue_scene')}
@@ -71,7 +72,7 @@ export function HubScreen({ api, feedback }: ScreenProps) {
                 data-scene-id={id}
                 data-optional={isOptional ? 'true' : 'false'}
                 data-completed={completed ? 'true' : 'false'}
-                disabled={locked}
+                disabled={!active || locked}
                 onClick={() => {
                   const result = run('EnterScene', { targetId: id })
                   if (result?.status === 'Rejected') feedback(result.message || index.ui('ui.hub_locked_reason'))
@@ -91,8 +92,12 @@ export function HubScreen({ api, feedback }: ScreenProps) {
                       <em className="anl-tag">{index.ui('ui.hub_visit')}</em>
                     )}
                     {isOptional ? <em className="anl-tag anl-tag--optional">{index.ui('ui.hub_optional')}</em> : null}
-                    {visited && !completed ? <em className="anl-tag">{index.ui('ui.hub_visit')}</em> : null}
+                    {visited && !completed ? <em className="anl-tag">이어 조사</em> : null}
                   </span>
+                  {locked && <small className="case-unlock">먼저 확인 · {child.entryConditions
+                    .filter((condition) => condition.kind === 'SceneCompleted' && !state.isSceneCompleted(condition.id))
+                    .map((condition) => destinations[condition.id] ?? sceneLabel(condition.id)).join(', ')}</small>}
+                  {followUp && <small className="case-unlock">새 근거로 다시 물어볼 수 있습니다.</small>}
                   <span className="anl-hub__card-note">{(id === 's540' && visited && !completed ? '초안 대조 남음' :
                     completed && !followUp ? findings[id] : question(id, state)) ||
                     (thumbEntry ? screenTypeLabel(child.screenType) : '')}</span>

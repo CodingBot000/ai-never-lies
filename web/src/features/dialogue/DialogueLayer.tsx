@@ -6,6 +6,7 @@ import { isAutomaticFamilyIntroduction } from '../../core/conditions/branchProgr
 import { Phases } from '../../core/state/gameState'
 import { resolveCurrentLine } from './dialogueModel'
 import { BranchInvestigation } from '../investigation/SceneInvestigation'
+import { ReplyEvidence } from '../investigation/EvidenceTrail'
 import './dialogue.css'
 
 interface DialogueLayerProps {
@@ -105,6 +106,7 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
       {hasDialogue && line ? (
         <>
           <div className="anl-dialogue__box">
+            {state.phase === Phases.BranchDialogue && <ReplyEvidence state={state} index={index} />}
             <p className="anl-dialogue__speaker">{line.speaker || '내레이션'}</p>
             <p className="anl-dialogue__text" aria-live="polite">
               {line.text.slice(0, revealed)}
@@ -171,7 +173,8 @@ export function DialogueLayer({ api, settings, transient, consumeTransient }: Di
                 run('ContinueScene')
               }}
             >
-              계속
+              {state.isSceneCompleted(state.currentSceneId) ? '질문 마치기' :
+                ['s210','s230'].includes(state.currentSceneId) ? '자료를 인계받고 조사 계속' : '계속'}
             </button>
           ) : (
             <p className="anl-muted">진행에 필요한 항목을 선택하세요.</p>

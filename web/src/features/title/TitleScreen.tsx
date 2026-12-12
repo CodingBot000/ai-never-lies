@@ -5,6 +5,8 @@ import { assetUrl } from '../../shared/assets/assetCatalog'
 import './title.css'
 
 interface TitleScreenProps {
+  muted: boolean
+  onToggleSound: () => void
   canContinue: boolean
   archiveEnabled: boolean
   onNewGame: () => void
@@ -14,6 +16,8 @@ interface TitleScreenProps {
 }
 
 export function TitleScreen({
+  muted,
+  onToggleSound,
   canContinue,
   archiveEnabled,
   onNewGame,
@@ -35,6 +39,9 @@ export function TitleScreen({
           <p className="anl-title__tagline">
             비가 쏟아지던 밤, 로보택시는 왜 멈추지 못했을까? 영상과 진술을 대조하고 손상된 기록을 복원해 사고 직전을 재구성하세요.
           </p>
+          <button type="button" className="anl-button title-audio" aria-pressed={!muted} onClick={onToggleSound}>
+            {muted ? '소리 켜기' : '소리 켜짐 · 끄기'}
+          </button>
         </div>
         <ul className="anl-title__menu">
           <li className="anl-title__item">

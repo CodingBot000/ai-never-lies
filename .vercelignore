@@ -18,3 +18,5 @@ web/public/content/
 .git/
 .env
 .env.*
+.backup/
+**/.backup/
