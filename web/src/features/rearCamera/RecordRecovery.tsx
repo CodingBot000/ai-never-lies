@@ -99,7 +99,7 @@ export function RecordRecovery({ api, record }: { api: GameSessionApi; record: R
         </div>
       </article>
       {open && (
-        <Modal title={record.title + (finished ? ' 복원 완료' : ' 복원')} wide onClose={() => {
+        <Modal reference={record.source.split(' · ')[0]} title={record.title + (finished ? ' 복원 완료' : ' 복원')} wide onClose={() => {
           setSelected(null)
           setHint([])
           setMessage('')

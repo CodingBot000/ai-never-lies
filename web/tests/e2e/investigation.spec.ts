@@ -122,18 +122,23 @@ test.describe('작은 가로 화면의 면담', () => {
 for (const graph of [true, false]) {
   test(`${graph ? '인과판' : '보고서'} 초안 삭제를 보존하고 같은 자리에서 고친다`, async ({ page }) => {
     await resume(page, graph ? 'p17' : 'p20')
+    const footer = page.locator('.hearing-submit')
+    await expect(footer).toHaveAttribute('data-ready', 'false')
     if (graph) {
       for (const from of ['n_gate_removed', 'n_false_rear', 'n_trusted_rear', 'n_onroad', 'n_brake_limit']) {
         await page.locator(`[data-join="${from}"]`).click()
       }
     } else {
+      await expect(footer).toContainText('2개')
       await page.locator('[data-review="postIncident"]').click()
+      await expect(footer).toContainText('1개')
       await page.locator('[data-review="limit"]').click()
     }
     const count = page.locator('.hearing-columns > section:first-child > strong')
     await page.reload()
     await load(page)
     await expect(count).toContainText(graph ? '8 / 8' : '9 / 9')
+    await expect(footer).toHaveAttribute('data-ready', 'true')
     await page.getByRole('button', { name: '직접 편집' }).click()
     if (graph) await page.locator('.anl-edge-list li').first().locator('button').last().click()
     else await page.locator('.anl-report__sections [data-report-item="unsafe_brake_limiting"]').click()
@@ -141,6 +146,7 @@ for (const graph of [true, false]) {
     await load(page)
     await page.getByRole('button', { name: '쟁점별로 보기' }).click()
     await expect(count).toContainText(graph ? '7 / 8' : '8 / 9')
+    await expect(footer).toHaveAttribute('data-ready', 'false')
     const submit = page.locator('[data-action="submit-puzzle"]')
     await submit.click()
     await expect(page.locator('.anl-shell')).toHaveAttribute('data-last-result', 'Partial')

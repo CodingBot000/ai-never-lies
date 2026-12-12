@@ -27,6 +27,18 @@ import { DevPanel } from '../dev/DevPanel'
 import { testToolsEnabled } from './env'
 import './shell.css'
 
+const locationNames: Record<string,string> = {
+  s000:'사건 안내', s010:'귀갓길', s020:'사건 인수', s100:'첫 조사', s110:'사고 현장',
+  s120:'승객 면담', s130:'회사 면담', s140:'기록 대조', s150:'첫 공개심리', s160:'제동 분석',
+  s170:'추가 조사', s200:'차량 조사', s210:'제동 기록', s220:'후방 영상 대조', s230:'정비 이력',
+  s240:'배차 기록', s300:'운영 조사', s310:'운영팀 면담', s320:'운행 통계', s330:'보충 진술',
+  s340:'중간 검토', s400:'개발 조사', s410:'버전 비교', s411:'승인 이력', s420:'설계 문서',
+  s430:'시험 기록', s440:'출시 점검', s450:'위험 보고', s460:'검증 계획', s500:'심리 준비',
+  s510:'대조 시험', s520:'보충 면담', s530:'유족 면담', s540:'발표 이력', s550:'쟁점 정리',
+  s600:'최종 공개심리', s610:'인과관계', s620:'운영 결정', s630:'발표 경위', s640:'최종 보고서',
+  s650:'사고 재현', s700:'심리 종료', s710:'사건 기록',
+}
+
 interface GameShellProps {
   api: GameSessionApi
   portrait: boolean
@@ -251,6 +263,7 @@ export function GameShell({ api, portrait, settings, onSettingsChange }: GameShe
         />
       ) : null}
 
+      {!showTitle && scene && !blackout && <div className="scene-caption">01　/　{locationNames[scene.id]}</div>}
       <div className="anl-hud" role="toolbar" aria-label="게임 메뉴">
         {state.currentSceneId ? (
           <>

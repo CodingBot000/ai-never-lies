@@ -91,7 +91,7 @@ export function CompareRecords({ api, puzzle }: { api: GameSessionApi; puzzle: P
     <strong>{comparison.prompt}</strong>
     {canReuse && combined.length > selected.length &&
       <button className="anl-button" type="button" disabled={combined.length > 3}
-        onClick={() => run('SelectEvidence', { ids: combined })}>수첩의 출처 대조 붙이기 · 차량 판단과 생성 조건</button>}
+        onClick={() => run('SelectEvidence', { ids: combined })}>수첩의 출처 대조 붙이기</button>}
     {canReuse && combined.length > 3 && <p>출처 대조를 붙일 자리가 부족합니다. 먼저 다른 자료를 하나 떼세요.</p>}
     {canReuse && combined.length === selected.length && <p className="case-observation">차량의 실시간 기록과 사후 분석의 생성 조건을 함께 붙였습니다.</p>}
     {review && <input type="range" min={0} max={2} aria-label="승인 이력" value={frame}

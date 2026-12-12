@@ -9,6 +9,11 @@ import { BranchInvestigation } from '../investigation/SceneInvestigation'
 import { ReplyEvidence } from '../investigation/EvidenceTrail'
 import './dialogue.css'
 
+const roles: Record<string, string> = {
+  강나리: '승객', 정미라: '유족', 박도윤: '제동 담당', 윤해린: '정비 담당',
+  최민규: '운영팀장', 조정우: '위원장', 한서진: '회사 측', 이재현: '성능 최적화 책임자',
+}
+
 interface DialogueLayerProps {
   api: GameSessionApi
   settings: AppSettings
@@ -140,7 +145,7 @@ export function DialogueLayer({ api, settings, paused, transient, consumeTransie
         <>
           <div className="anl-dialogue__box" ref={box}>
             {state.phase === Phases.BranchDialogue && <ReplyEvidence state={state} index={index} />}
-            <p className="anl-dialogue__speaker">{line.speaker || '내레이션'}</p>
+            <p className="anl-dialogue__speaker">{line.speaker || '내레이션'}{roles[line.speaker] && <small>{roles[line.speaker]}</small>}</p>
             <p className="anl-dialogue__text" aria-live="polite">
               {line.text.slice(0, revealed)}
             </p>

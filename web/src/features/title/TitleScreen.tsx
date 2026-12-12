@@ -32,12 +32,12 @@ export function TitleScreen({
       <img className="anl-title__bg" src={assetUrl('ev_front_base') ?? undefined} alt="" />
       <div className="anl-title__layout">
         <div className="anl-title__copy">
-          <p className="anl-title__eyebrow">{EPISODE_SUBTITLE}</p>
-          <h1 id="anl-title-name" className="anl-title__name">
-            {APP_TITLE}
+          <p className="anl-title__eyebrow">{EPISODE_SUBTITLE.replace(' — ', '   /   ')}</p>
+          <h1 id="anl-title-name" className="anl-title__name" aria-label={APP_TITLE}>
+            AI는 거짓말을<br />하지 않는다
           </h1>
           <p className="anl-title__tagline">
-            비가 쏟아지던 밤, 로보택시는 왜 멈추지 못했을까? 영상과 진술을 대조하고 손상된 기록을 복원해 사고 직전을 재구성하세요.
+            비가 쏟아지던 밤, 로보택시는 왜 멈추지 못했을까?
           </p>
           <button type="button" className="anl-button title-audio" aria-pressed={!muted} onClick={onToggleSound}>
             {muted ? '소리 켜기' : '소리 켜짐 · 끄기'}
@@ -45,28 +45,28 @@ export function TitleScreen({
         </div>
         <ul className="anl-title__menu">
           <li className="anl-title__item">
-            <button type="button" className="anl-menu-button anl-menu-button--primary" onClick={onNewGame}>
+            <button type="button" className={canContinue ? 'anl-menu-button' : 'anl-menu-button anl-menu-button--primary'} onClick={onNewGame}>
               <span>새 게임</span>
               <span className="anl-menu-button__hint">처음부터 조사 시작</span>
             </button>
           </li>
           <li className="anl-title__item">
-            <button type="button" className="anl-menu-button" onClick={onContinue} disabled={!canContinue}>
+            <button type="button" className={canContinue ? 'anl-menu-button anl-menu-button--primary' : 'anl-menu-button'} onClick={onContinue} disabled={!canContinue}>
               <span>이어하기</span>
-              <span className="anl-menu-button__hint">자동 저장</span>
+              <span className="anl-menu-button__hint">저장 기록</span>
             </button>
             {!canContinue ? <p className="anl-title__reason">저장된 진행이 없습니다.</p> : null}
           </li>
           <li className="anl-title__item">
             <button type="button" className="anl-menu-button" onClick={onArchive} disabled={!archiveEnabled}>
               <span>사건 기록</span>
-              <span className="anl-menu-button__hint">{archiveEnabled ? '완료한 조사 다시 보기' : 'Episode 01 완료 후 열립니다'}</span>
+              <span className="anl-menu-button__hint">{archiveEnabled ? '완료한 조사 다시 보기' : '1화 완료 후 열림'}</span>
             </button>
           </li>
           <li className="anl-title__item">
             <button type="button" className="anl-menu-button" onClick={onSettings}>
               <span>설정</span>
-              <span className="anl-menu-button__hint">대사 출력 속도·동작 줄이기</span>
+              <span className="anl-menu-button__hint">대사 속도와 소리</span>
             </button>
           </li>
           <li className="anl-title__item">
@@ -77,6 +77,8 @@ export function TitleScreen({
           </li>
         </ul>
       </div>
+      <div className="title-source">NV-017　·　전방 영상</div>
+      <time className="title-time" dateTime="2032-10-18T23:42:17.221+09:00">2032. 10. 18　/　23:42:17.221</time>
       {infoOpen ? (
         <Modal title="정보" onClose={() => setInfoOpen(false)}>
           <p>《{APP_TITLE}》 {EPISODE_SUBTITLE}</p>
@@ -85,8 +87,8 @@ export function TitleScreen({
             이 작품의 인물·회사·사건·조사기관은 허구입니다. 게임 실행 중 외부 AI API·인터넷 조회를 사용하지 않습니다.
           </p>
           <p>
-            한국어 글꼴: 나눔고딕(NanumGothic), SIL Open Font License 1.1. 라이선스 원문은 배포
-            `fonts/NanumGothic-OFL.txt`에 포함됩니다.
+            글꼴　<a href="/fonts/NanumGothic-OFL.txt" target="_blank" rel="noreferrer">나눔고딕</a> · <a href="/fonts/NanumMyeongjo-OFL.txt" target="_blank" rel="noreferrer">나눔명조</a> (SIL OFL 1.1)
+            <br />아이콘　<a href="/icons/Lucide-LICENSE.txt" target="_blank" rel="noreferrer">Lucide</a>
           </p>
         </Modal>
       ) : null}

@@ -40,7 +40,7 @@ export function HubScreen({ api, feedback }: ScreenProps) {
     <section className="anl-hub" data-hub={scene.id} aria-label={`조사 허브 ${scene.id}`}>
       <header className="anl-hub__header">
         <div>
-          <h1 className="anl-hub__title">{question(scene.id, state)}</h1>
+          <h1 className="anl-hub__title">{scene.id === 's100' ? '어디부터 조사할까요?' : question(scene.id, state)}</h1>
           <p className="anl-hub__progress">
             필수 {done}/{required.length} 완료
           </p>
@@ -74,6 +74,7 @@ export function HubScreen({ api, feedback }: ScreenProps) {
                 type="button"
                 className={`anl-hub__card${completed ? ' anl-hub__card--done' : ''}`}
                 data-scene-id={id}
+                data-recommended={recommended}
                 data-optional={isOptional ? 'true' : 'false'}
                 data-completed={completed ? 'true' : 'false'}
                 disabled={!active || locked}
@@ -91,10 +92,10 @@ export function HubScreen({ api, feedback }: ScreenProps) {
                     ) : locked ? (
                       <em className="anl-tag anl-tag--locked">{index.ui('ui.hub_locked')}</em>
                     ) : (
-                      <em className="anl-tag">{index.ui('ui.hub_visit')}</em>
+                      <em className="anl-tag">{recommended ? '첫 조사 추천' : index.ui('ui.hub_visit')}</em>
                     )}
                     {isOptional ? <em className="anl-tag anl-tag--optional">{index.ui('ui.hub_optional')}</em> : null}
-                    {recommended && <em className="anl-tag anl-tag--done">첫 조사 추천</em>}
+
                     {visited && !completed ? <em className="anl-tag">이어 조사</em> : null}
                   </span>
                   {locked && <small className="case-unlock">{reason}</small>}

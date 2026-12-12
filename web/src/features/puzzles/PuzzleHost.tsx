@@ -185,7 +185,7 @@ function StatementWidget({ api, puzzle, index, feedback, onTransient }: WidgetPr
           puzzle.id === 'p18' ? 'ev29' : puzzle.id === 'p19' ? 'ev36' : undefined} />
       </div>
       <div className="anl-puzzle__col">
-        <h2 className="anl-puzzle__hint">{index.ui('ui.evidence')}</h2>
+        <h2 className="attachment-count">첨부 {draft?.selectedEvidenceIds.length ?? 0}건　·　최대 3건</h2>
         <SelectedEvidence api={api} puzzle={puzzle} index={index} />
         {puzzle.correctChoiceIds.length > 0 ? (
           <ChoiceButtons api={api} choices={CHOICE_OPTIONS[puzzle.id] ?? puzzle.correctChoiceIds} />

@@ -153,6 +153,7 @@ function ReportDraft({ api, draft, index, feedback }: ReviewProps) {
       })}
     </section>
     <section className="case-paper">
+      <span className="review-caption">{assigned && bounded ? '검토 완료' : '검토할 쟁점'}</span>
       {!assigned ? <>
         <h2>발표문 수정은 어디에 기록할까요?</h2>
         <p>한서진은 사고 다음 날 ‘사후 재분석’ 표기가 빠진 발표를 승인했습니다.</p>
@@ -202,12 +203,15 @@ export function HearingReview({ api, index, puzzle, feedback, children }: Omit<R
     <div className="hearing-columns">
       {repair ? <Repair {...props} issue={repair} /> : graph ? <Connections {...props} /> : <ReportDraft {...props} />}
     </div>
-    <button type="button" className="anl-button anl-button--primary" data-action="submit-puzzle" onClick={() => {
+    <div className="hearing-submit" data-ready={issues.length === 0}>
+      <span role="status">{issues.length ? `검토할 항목이 ${issues.length}개 남았습니다.` : '근거 확인 완료'}</span>
+      <button type="button" className="anl-button anl-button--primary" data-action="submit-puzzle" onClick={() => {
       const result = run('SubmitPuzzle')
       if (result && result.status !== 'Solved') {
         feedback(result.message)
       }
     }}>{graph ? '인과관계 제시' : '보고서 제출'}</button>
+    </div>
   </section>
 }
 

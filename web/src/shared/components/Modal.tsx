@@ -4,6 +4,7 @@ import './modal.css'
 
 interface ModalProps {
   title: string
+  reference?: string
   onClose: () => void
   children: ReactNode
   wide?: boolean
@@ -15,7 +16,7 @@ const FOCUSABLE =
 /**
  * 접근성 있는 모달. Esc로 닫고, Tab 포커스가 모달 밖으로 나가지 않는다.
  */
-export function Modal({ title, onClose, children, wide = false }: ModalProps) {
+export function Modal({ title, reference, onClose, children, wide = false }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   useEffect(() => {
@@ -75,6 +76,7 @@ export function Modal({ title, onClose, children, wide = false }: ModalProps) {
       >
         <header className="anl-modal__header">
           <h2 className="anl-modal__title">{title}</h2>
+          {reference && <span className="record-label">{reference}</span>}
           <button type="button" className="anl-modal__close" onClick={onClose} aria-label="닫기">
             닫기
           </button>

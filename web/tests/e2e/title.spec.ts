@@ -11,6 +11,7 @@ test('타이틀이 콘솔 오류 없이 렌더링된다', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'AI는 거짓말을 하지 않는다' })).toBeVisible()
   await expect(page.getByRole('button', { name: /새 게임/ })).toBeEnabled()
   await expect(page.getByRole('button', { name: /이어하기/ })).toBeDisabled()
+  await expect(page.locator('.anl-menu-button--primary')).toContainText('새 게임')
   expect(errors).toEqual([])
 })
 
@@ -19,6 +20,8 @@ test('새 게임을 시작하면 경고 대사가 표시된다', async ({ page }
   await page.goto('/')
   await page.getByRole('button', { name: /새 게임/ }).click()
   await expect(page.getByText('이 작품의 인물·회사·사건·조사기관은 허구입니다.')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.anl-menu-button--primary')).toContainText('이어하기')
 })
 
 test('모바일 폭에서 가로 오버플로가 없다', async ({ page }, testInfo) => {

@@ -534,9 +534,9 @@
 .hearing-columns summary { cursor: pointer; min-height: 40px; padding: 8px 0; }
 .hearing-section, .hearing-link { border-top: 1px solid var(--anl-border); padding-top: 6px; }
 .hearing-return { position: absolute; left: 14px; top: calc(6px - var(--anl-top-safe)); }
-.hearing-review > button { justify-self: end; }
+.hearing-submit { justify-self: end; }
 .hearing-review .hearing-columns > section:last-child { position: sticky; top: 0; }
-.hearing-review > button, .anl-puzzle--timeline .anl-puzzle__submit {
+.hearing-submit, .anl-puzzle--timeline .anl-puzzle__submit {
   position: sticky;
   bottom: 0;
   box-shadow: 0 4px 15px #0006;
@@ -546,7 +546,7 @@
   .hearing-review .hearing-columns > section:last-child { position: static; grid-row: 1; }
 }
 @media (max-height: 520px) {
-  .hearing-review > button, .anl-puzzle--timeline .anl-puzzle__submit { position: static; }
+  .hearing-submit, .anl-puzzle--timeline .anl-puzzle__submit { position: static; }
 }
 .fleet { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
 .fleet i { background: #327e80; border-radius: 3px; aspect-ratio: 1.6; }
