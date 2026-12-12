@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ensureInteraction, freshDispatcher, loadTestContent } from '../helpers/testContent'
+import { ensureInteraction, finishScene, freshDispatcher, loadTestContent, send, solvePuzzle, solveSceneTo } from '../helpers/testContent'
+import type { GameState } from '../../src/core/state/gameState'
 import { saveKeyFor, SaveService } from '../../src/shared/save/saveService'
 
 const index = loadTestContent()
@@ -8,6 +9,10 @@ const index = loadTestContent()
 async function resume(page: Page, puzzle: string) {
   const { state, dispatcher } = freshDispatcher(index)
   ensureInteraction(dispatcher, state, puzzle)
+  await loadSaved(page, state)
+}
+
+async function loadSaved(page: Page, state: GameState, size = '100') {
   const values = new Map<string, string>()
   const saves = new SaveService(index.episode.contentVersion, '', {
     getItem: (key) => values.get(key) ?? null,
@@ -16,12 +21,12 @@ async function resume(page: Page, puzzle: string) {
   })
   expect(saves.save(state, 'autosave')).toBe(true)
   const autosave = saveKeyFor('autosave')
-  await page.addInitScript(({ key, value }) => {
+  await page.addInitScript(({ key, value, textSize }) => {
     if (!localStorage.getItem(key)) {
       localStorage.setItem(key, value)
-      localStorage.setItem('anl.ep01.settings', JSON.stringify({ textSpeed: 'instant', reducedMotion: true }))
+      localStorage.setItem('anl.ep01.settings', JSON.stringify({ textSpeed: 'instant', reducedMotion: true, textSize }))
     }
-  }, { key: autosave, value: values.get(autosave)! })
+  }, { key: autosave, value: values.get(autosave)!, textSize: size })
   await page.goto('/')
   await load(page)
 }
@@ -30,6 +35,36 @@ async function load(page: Page) {
   await page.getByRole('button', { name: /이어하기/ }).click()
   await page.getByRole('button', { name: '불러오기' }).first().click()
 }
+
+test.describe('작은 가로 화면의 면담', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 320 } })
+
+  test('150%에서 복원한 신호를 제시하고 박도윤의 자료를 인계받는다', async ({ page }) => {
+    const { state, dispatcher } = freshDispatcher(index)
+    solveSceneTo(dispatcher, state, 's200')
+    finishScene(dispatcher, state)
+    send(dispatcher, 'EnterScene', { targetId: 's220' })
+    solvePuzzle(dispatcher, state, 'p07')
+    finishScene(dispatcher, state)
+    await loadSaved(page, state, '150')
+    await page.addStyleTag({ content: ':root { --anl-safe-left: 59px; --anl-safe-right: 59px; --anl-safe-bottom: 21px; }' })
+    await page.getByRole('button', { name: /블록 맞춰/ }).tap()
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: '힌트', exact: true }).tap()
+      const pair = page.locator('.radar-block[data-hint="true"]')
+      await expect(pair).toHaveCount(2)
+      for (const tile of await pair.all()) await tile.tap()
+    }
+    await page.getByRole('button', { name: '면담 선택하기' }).tap()
+    await page.locator('[data-lead-scene="s210"]').tap()
+    const next = page.locator('.anl-dialogue__next')
+    for (let i = 0; i < 20 && await next.count(); i++) await next.tap()
+    await page.locator('[data-branch-id="b_s210_restored"]').tap()
+    for (let i = 0; i < 20 && await next.count(); i++) await next.tap()
+    await page.locator('[data-action="continue-branches"]').tap({ timeout: 5000 })
+    await expect(page.locator('[data-puzzle-id="p06"]')).toBeVisible()
+  })
+})
 
 for (const graph of [true, false]) {
   test(`${graph ? '인과판' : '보고서'} 초안 삭제를 보존하고 같은 자리에서 고친다`, async ({ page }) => {

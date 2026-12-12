@@ -134,6 +134,9 @@
   .anl-dialogue__choices {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* 긴 질문을 44px로 압축하면 WebKit에서 다음 행의 터치를 가로챈다. */
+    grid-auto-rows: max-content;
+    align-content: start;
   }
 }
 .anl-dialogue__skip {
