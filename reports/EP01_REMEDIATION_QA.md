@@ -4,6 +4,8 @@
 
 **사용자 결정**　기존 대표 주소에 수정본을 덮어 배포했다. 현장 신호·승객 경고·후속 승인·발표문 차이만 각각 한 번 직접 확인한다. 그 외 보조 비교와 블록 복원 세 곳은 선택이다.
 
+**추가 검토**　직접 플레이와 휴대전화 실기기 검수는 사용자가 별도로 진행한다. 이번 개발 범위와 자동 검증 결과는 [기획 대조와 추가 개발 결과](EP01_DESIGN_REVIEW.md)에 정리했다.
+
 ## 반영 범위
 
 | 구분 | 내용 |
@@ -11,17 +13,19 @@
 | 로컬 기준 | 이전 작업을 포함한 `1a5c38a`에서 현상을 재현했다. 저장·진행·심리는 `e15def1`, 조사 동선·근거·연출·소리는 `2d73b93`에 반영했다. |
 | 모바일 보완 | `bfaa962` 회전과 대화·설정, `036887f` Safari 복원판과 Esc 키, `a0a9acd` 확대 면담의 버튼 겹침 수정 |
 | 조사 순서·비교 복귀 | `27b53ed` 수첩과 비교 시점 복원, `b18d88d` 블록 복원 조합별 브라우저 완주 검사 |
-| 배포 소스 | `b18d88d01f97bbb844819db8867af1f2dcbc34c8`의 Git 아카이브. 별도 폴더에 같은 커밋을 풀어 의존성 설치부터 다시 검증했다. |
+| 기획 대조 후 추가 개발 | `a4681cb` 예상 복귀와 피드백, `b130526` 수첩·차량 지도·복원·인과 경로·사고 재현, `f04fec6` 저장 보호·힌트·문구 |
+| 배포 소스 | `f04fec675f8e4ff752c7fac98eba3a7205a9ff21`의 Git 아카이브. 별도 폴더에 같은 커밋을 풀어 의존성 설치부터 다시 검증했다. |
 | 운영 프로젝트 | `miracle3days-projects/ai-never-lies` · 대표 주소 `https://ai-never-lies.vercel.app/` |
-| 반영 결과 | `dpl_52163wn6rGEdvRx5ZPUHgqxK5oTH` · Production Ready. 기존 프로젝트의 대표 주소를 그대로 사용한다. |
-| 릴리스 식별 | JS `index-BPa5jk1E.js` · CSS `index-DWOGSWbl.css` · 캐시 `anl-ep01-b9dcbab4325b1b1a` · 콘텐츠 `ep01.v1.0.0` · 저장 스키마 1 |
-| 직전 운영 배포 | `dpl_7FGEnkvLMAMM6VKNhUA5nc3HjDTw` · 소스 `a0a9acd` · JS `index-D_gI1pRQ.js` · 캐시 `anl-ep01-89e0bee268409427` |
+| 반영 결과 | `dpl_CbU9sp8RZ5qqncnvQ2JzjipcLsb3` · Production Ready. 기존 프로젝트의 대표 주소를 그대로 사용한다. |
+| 릴리스 식별 | JS `index-CdminXNN.js` · CSS `index-DCgPRm2m.css` · 캐시 `anl-ep01-2e14ada318c0eb69` · 콘텐츠 `ep01.v1.0.0` · 저장 스키마 1 |
+| 직전 운영 배포 | `dpl_52163wn6rGEdvRx5ZPUHgqxK5oTH` · 소스 `b18d88d` · JS `index-BPa5jk1E.js` · 캐시 `anl-ep01-b9dcbab4325b1b1a` |
+| 비교 위치 복귀 보완 전 | `dpl_7FGEnkvLMAMM6VKNhUA5nc3HjDTw` · 소스 `a0a9acd` · JS `index-D_gI1pRQ.js` · 캐시 `anl-ep01-89e0bee268409427` |
 | 모바일 보완 전 | `dpl_7SrcK8bbjxzqULyQkj5TrgRj2GrH` · 소스 `2d73b93` · JS `index-GLzTzp-D.js` · 캐시 `anl-ep01-723eecc10aa5e3e3` |
 | 최초 교체 전 | `dpl_E3LU61vdAiEdkQaTLgG63nUyvj7v` · JS `index-DAdJjpqf.js` · 캐시 `anl-ep01-a44b2c850df878a6` |
 
 후보 고유 주소는 기존 Vercel 접근 정책으로 비로그인 요청에 302를 반환했다. 후보의 빌드 파일은 Vercel CLI로 확인했다. 승격 후 **대표 주소**에서 쿠키나 우회 자격 증명이 없는 요청이 HTTP 200을 반환했다. 새 Chromium과 WebKit 세션에서 실제 타이틀, 새 게임, 이어하기, 뒤차 체험의 복원판을 확인했다.
 
-HTML·JS·CSS·서비스워커 파일은 후보와 대표 주소에서 각각 받아 검증 빌드와 바이트 단위로 대조했다. 네 파일 모두 일치했다. 공개본에서 Chromium은 오프라인, WebKit은 150% 터치 입력으로 각각 엔딩에 도달했다. 이전 방문 프로필에서 파일을 받는 중 바로 닫으면 기존 화면이 유지됐다. 온라인 설치가 끝난 뒤 기존 게임 탭을 모두 닫고 다시 열자 새 캐시 73개 파일이 준비됐고 이전 저장을 오프라인에서도 체크섬 변경 없이 불러왔다. 사이트 데이터 삭제는 필요하지 않다.
+HTML·JS·CSS·서비스워커·콘텐츠 목록·증거·면담 분기 파일을 후보와 대표 주소에서 각각 받아 검증 빌드와 바이트 단위로 대조했다. 일곱 파일 모두 일치했다. 공개본에서 Chromium은 오프라인, WebKit은 150% 가상 터치 입력으로 각각 43개 장면과 20개 퍼즐을 완주했다. 기존 방문 프로필에서 온라인 설치가 끝난 뒤 기존 게임 탭을 모두 닫고 다시 열어 이전 저장을 오프라인에서도 체크섬 변경 없이 불러왔다. 사이트 데이터 삭제는 필요하지 않다.
 
 ## 재현과 수정 확인
 
@@ -41,9 +45,9 @@ HTML·JS·CSS·서비스워커 파일은 후보와 대표 주소에서 각각 �
 | 명령 또는 검사 | 결과 |
 | --- | --- |
 | `npm ci`, `npm run lint`, `npm run typecheck` | 통과. 설치 시 개발 의존성 감사 경고 6건(중간 3, 높음 3). `npm audit --omit=dev` 결과 0건. |
-| `validate:content`, `check_story_routes.py`, `fonts:check` | 콘텐츠 23개, 경로 37개 통과. 문자 677개를 글꼴 2종에서 확인했다. |
-| `test:run` | 단위·통합 92개 통과 |
-| `test:e2e` · `test:e2e:webkit` | Chromium 데스크톱·가로 모바일 64개, WebKit 32개 통과 |
+| `validate:content`, `check_story_routes.py`, `fonts:check` | 콘텐츠 23개, 경로 37개 통과. 문자 680개를 글꼴 2종에서 확인했다. |
+| `test:run` | 단위·통합 103개 통과 |
+| `test:e2e` · `test:e2e:webkit` | Chromium 데스크톱·가로 모바일 66개, WebKit 33개 통과 |
 | `test:qa:routes` · [처음부터 끝까지 조사](../web/tests/qa/routes.qa.ts) | 별도 실행한 Chromium 8개와 WebKit 8개 통과 |
 | `test:qa:keyboard` · `test:qa:puzzles` | 키보드 3개와 20개 퍼즐 오답·부분답 검증 통과 |
 | `test:qa:responsive` · `test:qa:overlays` | 43개 장면·20개 퍼즐의 데스크톱과 가로 모바일 150% 배치, 증거 표시 10종 확인 |
@@ -90,7 +94,7 @@ BC에서는 복원 기록을 먼저 제시하고 윤해린과 박도윤의 두 �
 
 ## 실제 플레이 관찰과 복구
 
-실제 참여 결과는 [플레이 관찰표](EP01_PLAYTEST.md)에 기록한다. 2026-12-12 기준 연결된 실제 iPhone이 없으며 신규 플레이어의 관찰 자료와 사람의 완주 기록도 없다.
+직접 검수는 사용자 요청에 따라 추후 별도로 진행한다. [플레이 관찰표](EP01_PLAYTEST.md)는 그때 참고할 양식이다.
 
 처음 플레이하는 사람이 설명 없이 현장부터 첫 심리까지 진행하는지 본다. 장면, 처음 시도한 행동, 사용한 힌트, 스스로 설명한 근거, 멈춘 지점을 기록한다. 마우스·키보드 완주와 실제 iPhone의 회전·터치·재접속은 각각 별도로 남긴다. 사용자가 현재 직접 플레이 결과가 없다고 확인했다.
 
